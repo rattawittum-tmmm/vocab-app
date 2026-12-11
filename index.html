@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สมุดคำศัพท์ ป.1 — ฝึกอ่านออกเสียง & สะกดคำ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #fffdf5 0%, #f0f9ff 100%);
+      min-height: 100vh;
+    }
+    .en-word {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      letter-spacing: -0.01em;
+    }
+    .card-pop {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-pop:active {
+      transform: scale(0.985);
+    }
+    .speaking-ring {
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.35);
+      border-color: #3b82f6 !important;
+      background-color: #eff6ff !important;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-12">
+
+  <!-- Top Bar: Pages + Quick Controls -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-100 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-xl shadow-sm text-white">
+          📖
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+            สมุดคำศัพท์ ป.1 (ภาคเรียนที่ 2)
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">
+            ฝึกอ่านออกเสียง • บัตรคำ • สะกดคำ • ฟังแล้วเลือก
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="speedGroup" class="flex items-center bg-sky-50 border border-sky-200 rounded-full p-0.5 gap-0.5" title="เลือกความเร็วเสียงพูด">
+          <button type="button" data-speed="0.5" class="speed-opt px-2 py-1 rounded-full text-xs font-bold transition">🐌 0.5x</button>
+          <button type="button" data-speed="0.7" class="speed-opt px-2 py-1 rounded-full text-xs font-bold transition">🐢 0.7x</button>
+          <button type="button" data-speed="0.9" class="speed-opt px-2 py-1 rounded-full text-xs font-bold transition">🐇 0.9x</button>
+          <button type="button" data-speed="1.15" class="speed-opt px-2 py-1 rounded-full text-xs font-bold transition">⚡ 1.15x</button>
+        </div>
+
+        <button id="openStatsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-xs sm:text-sm transition flex items-center gap-1">
+          <span>📊</span>
+          <span>สรุปผล</span>
+        </button>
+
+        <button id="openPhotoBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+          <span>📷</span>
+          <span>เพิ่มคำจากรูป</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Selector Pills -->
+    <div class="max-w-5xl mx-auto px-4 pb-2.5">
+      <div id="pageTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-5xl mx-auto px-4 pt-5">
+
+    <!-- Page Title & 4-Mode Switcher -->
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 id="pageHeading" class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            หน้า 1 — ครอบครัว
+          </h2>
+          <span id="pageBadge" class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 font-extrabold text-xs en-word">1st time</span>
+        </div>
+        <p id="pageSubheading" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+          ครั้งที่ 1 • คำศัพท์หมายเลข #001–#004
+        </p>
+      </div>
+
+      <!-- 4 Modes Segmented Control -->
+      <div class="bg-white border border-amber-200/80 rounded-2xl p-1 shadow-sm flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button type="button" data-mode="read" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>📖</span><span>อ่านทั้งหน้า</span>
+        </button>
+        <button type="button" data-mode="flashcard" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>🗂️</span><span>บัตรคำ</span>
+        </button>
+        <button type="button" data-mode="spelling" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>✏️</span><span>ฝึกสะกดคำ</span>
+        </button>
+        <button type="button" data-mode="quiz" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>🎧</span><span>ฟังแล้วเลือก</span>
+        </button>
+        <button type="button" data-mode="dictation" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>✍️</span><span>เขียนตามคำบอก</span>
+        </button>
+        <button type="button" data-mode="speak" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>🎤</span><span>ฝึกพูดตาม</span>
+        </button>
+        <button type="button" data-mode="review" class="mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>🔁</span><span>ทบทวน</span><span id="reviewCountBadge" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Dynamic Mode Container -->
+    <section id="modeContainer"></section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-lg text-center max-w-xs sm:max-w-md"></div>
+
+  <!-- Photo / OCR Add Vocabulary Modal -->
+  <div id="photoModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📷 เพิ่มคำศัพท์จากรูปถ่าย</h2>
+          <p class="text-xs sm:text-sm text-slate-500">ถ่ายรูปหรือเลือกรูปสมุดคำศัพท์ แล้วตรวจทานก่อนบันทึก</p>
+        </div>
+        <button id="closePhotoBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div class="bg-sky-50 border-2 border-dashed border-sky-300 rounded-2xl p-4 text-center">
+          <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden">
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="pickPhotoBtn" type="button" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
+              📸 ถ่ายรูป / เลือกรูปจากเครื่อง
+            </button>
+            <button id="runOcrBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+              🔍 อ่านคำศัพท์จากรูป (OCR)
+            </button>
+          </div>
+
+          <div id="photoPreviewWrap" class="hidden mt-3">
+            <img id="photoPreview" src="" alt="ตัวอย่างรูปคำศัพท์" class="max-h-52 mx-auto rounded-xl border border-slate-200 shadow-sm object-contain">
+          </div>
+
+          <div id="ocrProgressWrap" class="hidden mt-3 text-left max-w-md mx-auto">
+            <div class="flex justify-between text-xs font-bold text-sky-800 mb-1">
+              <span id="ocrStatusText">กำลังอ่านข้อความจากรูป...</span>
+              <span id="ocrPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-sky-200 rounded-full overflow-hidden">
+              <div id="ocrBar" class="h-full bg-blue-600 transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="targetPageSelect" class="block text-xs font-bold text-slate-600 mb-1">บันทึกไว้ในหน้า</label>
+            <select id="targetPageSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+          </div>
+          <div id="newPageTitleWrap">
+            <label for="newPageTitle" class="block text-xs font-bold text-slate-600 mb-1">ชื่อหน้าใหม่</label>
+            <input id="newPageTitle" type="text" placeholder="เช่น 11th time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-700">รายการคำศัพท์ (ตรวจแก้ไขให้ถูกต้อง 100%)</span>
+            <button id="addDraftRowBtn" type="button" class="px-3 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-xs">+ เพิ่มแถว</button>
+          </div>
+          <div id="draftRows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelPhotoBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">ยกเลิก</button>
+          <button id="saveVocabBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm">💾 บันทึกคำศัพท์</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parent Summary / Stats Modal -->
+  <div id="statsModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-indigo-100 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📊 สรุปผลการฝึกสำหรับผู้ปกครอง</h2>
+          <p class="text-xs sm:text-sm text-slate-500">ติดตามความก้าวหน้าและคำที่ควรทบทวนเพิ่มเติม</p>
+        </div>
+        <button id="closeStatsBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">✕</button>
+      </div>
+      <div id="statsBody" class="mt-4 space-y-5"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 100% Accurate Vocabulary Data (Pages 1-10 from Attached Notebook)
+    // =========================================================================
+    const DEFAULT_PAGES = [
+      {
+        id: 'page-1',
+        title: '1st time',
+        timeLabel: 'ครั้งที่ 1',
+        date: '29/10/69',
+        topic: 'ครอบครัว (Family)',
+        words: [
+          { id: 'p1-1', num: 1, en: 'uncle', th: 'ลุง', readTh: 'อัง-เคิล', emoji: '👨' },
+          { id: 'p1-2', num: 2, en: 'aunt', th: 'ป้า', readTh: 'อ้านท์', emoji: '👩' },
+          { id: 'p1-3', num: 3, en: 'parents', th: 'พ่อแม่', readTh: 'แพ-เรินทส์', emoji: '👨‍👩‍👧' },
+          { id: 'p1-4', num: 4, en: 'cousin', th: 'ลูกพี่ลูกน้อง', readTh: 'คัซ-ซึน', emoji: '👧‍👦' }
+        ]
+      },
+      {
+        id: 'page-2',
+        title: '2nd time',
+        timeLabel: 'ครั้งที่ 2',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'ญาติและพี่น้อง (Relatives)',
+        words: [
+          { id: 'p2-1', num: 5, en: 'nephew', th: 'หลานชาย', readTh: 'เนฟ-ฟิว', emoji: '👦' },
+          { id: 'p2-2', num: 6, en: 'niece', th: 'หลานสาว', readTh: 'นีซ', emoji: '👧' },
+          { id: 'p2-3', num: 7, en: 'sibling', th: 'พี่น้อง', readTh: 'ซิบ-ลิง', emoji: '👫' },
+          { id: 'p2-4', num: 8, en: 'twin', th: 'ฝาแฝด', readTh: 'ทวิน', emoji: '👯' }
+        ]
+      },
+      {
+        id: 'page-3',
+        title: '3rd time',
+        timeLabel: 'ครั้งที่ 3',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'บุคคลและเพศ (People)',
+        words: [
+          { id: 'p3-1', num: 9, en: 'husband', th: 'สามี', readTh: 'ฮัซ-บันด์', emoji: '🤵' },
+          { id: 'p3-2', num: 10, en: 'wife', th: 'ภรรยา', readTh: 'ไวฟ์', emoji: '👰' },
+          { id: 'p3-3', num: 11, en: 'male', th: 'ผู้ชาย, เพศชาย', readTh: 'เมล', emoji: '♂️' },
+          { id: 'p3-4', num: 12, en: 'female', th: 'ผู้หญิง, เพศหญิง', readTh: 'ฟี-เมล', emoji: '♀️' }
+        ]
+      },
+      {
+        id: 'page-4',
+        title: '4th time',
+        timeLabel: 'ครั้งที่ 4',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'เวลาและวันหยุด (Time)',
+        words: [
+          { id: 'p4-1', num: 13, en: 'year', th: 'ปี', readTh: 'เยียร์', emoji: '📅' },
+          { id: 'p4-2', num: 14, en: 'week', th: 'สัปดาห์', readTh: 'วีค', emoji: '🗓️' },
+          { id: 'p4-3', num: 15, en: 'day', th: 'วัน', readTh: 'เดย์', emoji: '☀️' },
+          { id: 'p4-4', num: 16, en: 'holiday', th: 'วันหยุด', readTh: 'ฮอล-ลิ-เดย์', emoji: '🏖️' }
+        ]
+      },
+      {
+        id: 'page-5',
+        title: '5th time',
+        timeLabel: 'ครั้งที่ 5',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'ธรรมชาติรอบตัว (Nature)',
+        words: [
+          { id: 'p5-1', num: 17, en: 'snow', th: 'หิมะ', readTh: 'สโนว์', emoji: '❄️' },
+          { id: 'p5-2', num: 18, en: 'blood', th: 'เลือด', readTh: 'บลัด', emoji: '🩸' },
+          { id: 'p5-3', num: 19, en: 'crow', th: 'อีกา', readTh: 'โครว์', emoji: '🐦‍⬛' },
+          { id: 'p5-4', num: 20, en: 'jasmine', th: 'ดอกมะลิ', readTh: 'แจส-มิน', emoji: '🤍' }
+        ]
+      },
+      {
+        id: 'page-6',
+        title: '6th time',
+        timeLabel: 'ครั้งที่ 6',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'ตัวเลขและสิ่งรอบตัว (Numbers & Life)',
+        words: [
+          { id: 'p6-1', num: 21, en: 'zero', th: 'เลขศูนย์', readTh: 'ซี-โร่', emoji: '0️⃣' },
+          { id: 'p6-2', num: 22, en: 'number', th: 'ตัวเลข, จำนวน', readTh: 'นัม-เบอร์', emoji: '🔢' },
+          { id: 'p6-3', num: 23, en: 'food', th: 'อาหาร', readTh: 'ฟูด', emoji: '🍱' },
+          { id: 'p6-4', num: 24, en: 'night', th: 'กลางคืน', readTh: 'ไนท์', emoji: '🌙' }
+        ]
+      },
+      {
+        id: 'page-7',
+        title: '7th time',
+        timeLabel: 'ครั้งที่ 7',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'เครื่องดื่ม (Drinks)',
+        words: [
+          { id: 'p7-1', num: 25, en: 'juice', th: 'น้ำผลไม้', readTh: 'จูซ', emoji: '🧃' },
+          { id: 'p7-2', num: 26, en: 'lemonade', th: 'น้ำมะนาว', readTh: 'เลม-มะ-เนด', emoji: '🍋' },
+          { id: 'p7-3', num: 27, en: 'coffee', th: 'กาแฟ', readTh: 'คอฟ-ฟี', emoji: '☕' },
+          { id: 'p7-4', num: 28, en: 'tea', th: 'น้ำชา', readTh: 'ที', emoji: '🍵' }
+        ]
+      },
+      {
+        id: 'page-8',
+        title: '8th time',
+        timeLabel: 'ครั้งที่ 8',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'อาหารน่ารู้ (Food)',
+        words: [
+          { id: 'p8-1', num: 29, en: 'butter', th: 'เนยเหลว', readTh: 'บัต-เทอร์', emoji: '🧈' },
+          { id: 'p8-2', num: 30, en: 'cheese', th: 'เนยแข็ง', readTh: 'ชีส', emoji: '🧀' },
+          { id: 'p8-3', num: 31, en: 'salad', th: 'สลัด', readTh: 'แซล-ลัด', emoji: '🥗' },
+          { id: 'p8-4', num: 32, en: 'soup', th: 'ซุป, แกงจืด', readTh: 'ซุป', emoji: '🍲' }
+        ]
+      },
+      {
+        id: 'page-9',
+        title: '9th time',
+        timeLabel: 'ครั้งที่ 9',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'ของว่างและเครื่องปรุง (Snacks)',
+        words: [
+          { id: 'p9-1', num: 33, en: 'sugar', th: 'น้ำตาล', readTh: 'ชู-การ์', emoji: '🍬' },
+          { id: 'p9-2', num: 34, en: 'salt', th: 'เกลือ', readTh: 'ซอลท์', emoji: '🧂' },
+          { id: 'p9-3', num: 35, en: 'yogurt', th: 'โยเกิร์ต', readTh: 'โย-เกิร์ต', emoji: '🥛' },
+          { id: 'p9-4', num: 36, en: 'popcorn', th: 'ข้าวโพดคั่ว', readTh: 'ป็อป-คอร์น', emoji: '🍿' }
+        ]
+      },
+      {
+        id: 'page-10',
+        title: '10th time',
+        timeLabel: 'ครั้งที่ 10',
+        date: 'ภาคเรียนที่ 2',
+        topic: 'เนื้อสัตว์ (Meat)',
+        words: [
+          { id: 'p10-1', num: 37, en: 'meat', th: 'เนื้อสัตว์', readTh: 'มีท', emoji: '🥩' },
+          { id: 'p10-2', num: 38, en: 'pork', th: 'เนื้อหมู', readTh: 'พอร์ค', emoji: '🐷' },
+          { id: 'p10-3', num: 39, en: 'beef', th: 'เนื้อวัว', readTh: 'บีฟ', emoji: '🐮' },
+          { id: 'p10-4', num: 40, en: 'chicken', th: 'เนื้อไก่', readTh: 'ชิค-เคน', emoji: '🐔' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. State & Persistence
+    // =========================================================================
+    const STORAGE_KEY_PAGES = 'p1_vocab_pages_v2';
+    const STORAGE_KEY_STARS = 'p1_vocab_stars_v2';
+    const STORAGE_KEY_SPELLED = 'p1_vocab_spelled_v2';
+    const STORAGE_KEY_DICTATED = 'p1_vocab_dictated_v2';
+    const STORAGE_KEY_WEAK = 'p1_vocab_weak_v2';
+    const STORAGE_KEY_LOGS = 'p1_vocab_logs_v2';
+
+    let pages = [];
+    let practicedIds = new Set();
+    let spelledIds = new Set();
+    let dictatedIds = new Set();
+    let weakWordIds = new Set();
+    let practiceLogs = [];
+    let dictIndex = 0;
+    let dictTyped = '';
+    let dictFeedback = null;
+    let speakIndex = 0;
+    let speakStatus = '';
+    let currentPageIndex = 0;
+    let currentMode = 'read'; // 'read' | 'flashcard' | 'spelling' | 'quiz'
+    let hideThaiReading = false;
+    const STORAGE_KEY_SPEED = 'p1_vocab_speed_v2';
+    let speechRate = 0.9;
+    let activeWordId = null;
+    let seqCancel = false;
+    let isSeqRunning = false;
+
+    // Flashcard state
+    let flashWords = [];
+    let flashIndex = 0;
+    let flashRevealed = false;
+
+    // Spelling state
+    let spellIndex = 0;
+    let spellSlots = [];
+    let spellPool = [];
+    let spellSolved = false;
+
+    // Quiz state
+    let quizQueue = [];
+    let quizIndex = 0;
+    let quizPassedIds = new Set();
+    let quizLocked = false;
+
+    function loadState() {
+      try {
+        const savedPages = localStorage.getItem(STORAGE_KEY_PAGES);
+        pages = savedPages ? JSON.parse(savedPages) : JSON.parse(JSON.stringify(DEFAULT_PAGES));
+        if (!Array.isArray(pages) || !pages.length) pages = JSON.parse(JSON.stringify(DEFAULT_PAGES));
+      } catch (e) {
+        pages = JSON.parse(JSON.stringify(DEFAULT_PAGES));
+      }
+      try {
+        practicedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_STARS) || '[]'));
+      } catch (e) { practicedIds = new Set(); }
+      try {
+        spelledIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_SPELLED) || '[]'));
+      } catch (e) { spelledIds = new Set(); }
+      try {
+        dictatedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_DICTATED) || '[]'));
+      } catch (e) { dictatedIds = new Set(); }
+      try {
+        weakWordIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_WEAK) || '[]'));
+      } catch (e) { weakWordIds = new Set(); }
+      try {
+        practiceLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
+        if (!Array.isArray(practiceLogs)) practiceLogs = [];
+      } catch (e) { practiceLogs = []; }
+      try {
+        const savedSpeed = parseFloat(localStorage.getItem(STORAGE_KEY_SPEED));
+        if ([0.5, 0.7, 0.9, 1.15].includes(savedSpeed)) speechRate = savedSpeed;
+      } catch (e) {}
+    }
+
+    function savePages() {
+      try { localStorage.setItem(STORAGE_KEY_PAGES, JSON.stringify(pages)); } catch (e) {}
+    }
+    function saveStars() {
+      try { localStorage.setItem(STORAGE_KEY_STARS, JSON.stringify(Array.from(practicedIds))); } catch (e) {}
+    }
+    function saveSpelled() {
+      try { localStorage.setItem(STORAGE_KEY_SPELLED, JSON.stringify(Array.from(spelledIds))); } catch (e) {}
+    }
+    function saveDictated() {
+      try { localStorage.setItem(STORAGE_KEY_DICTATED, JSON.stringify(Array.from(dictatedIds))); } catch (e) {}
+    }
+    function saveWeak() {
+      try { localStorage.setItem(STORAGE_KEY_WEAK, JSON.stringify(Array.from(weakWordIds))); } catch (e) {}
+    }
+    function saveLogs() {
+      try { localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(practiceLogs.slice(0, 50))); } catch (e) {}
+    }
+    function recordPracticeLog(modeName, resultText) {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' +
+        now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      const pageTitle = pages[currentPageIndex] ? pages[currentPageIndex].title : '';
+      practiceLogs.unshift({ date: dateStr, page: pageTitle, mode: modeName, result: resultText });
+      practiceLogs = practiceLogs.slice(0, 50);
+      saveLogs();
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        try { google.script.run.logPracticeSession(dateStr, pageTitle, modeName, resultText, practicedIds.size); } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 3. Speech Synthesis (EN, TH, Letter-by-Letter Spelling) + Audio Chimes
+    // =========================================================================
+    let cachedVoices = [];
+    function refreshVoices() {
+      if (!('speechSynthesis' in window)) return;
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    }
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function pickBestVoice(langPrefix) {
+      if (!cachedVoices.length) refreshVoices();
+      const exact = cachedVoices.filter(v => v.lang.toLowerCase().startsWith(langPrefix.toLowerCase()));
+      if (!exact.length) return null;
+      return exact.find(v => /google|samantha|kanya|narisa|daniel|alex|natural/i.test(v.name)) || exact[0];
+    }
+
+    function playChime(type = 'pop') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        if (type === 'star') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === 'err') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+      } catch (e) {}
+    }
+
+    const THAI_LETTER_NAMES = {
+      a: 'เอ', b: 'บี', c: 'ซี', d: 'ดี', e: 'อี',
+      f: 'เอฟ', g: 'จี', h: 'เอช', i: 'ไอ', j: 'เจ',
+      k: 'เค', l: 'แอล', m: 'เอ็ม', n: 'เอ็น', o: 'โอ',
+      p: 'พี', q: 'คิว', r: 'อาร์', s: 'เอส', t: 'ที',
+      u: 'ยู', v: 'วี', w: 'ดับเบิลยู', x: 'เอ็กซ์', y: 'วาย', z: 'แซด'
+    };
+
+    function speakText(text, lang, wordId, rateOverride, skipCancel) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+        if (!skipCancel) {
+          window.speechSynthesis.cancel();
+        }
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        const voice = pickBestVoice(lang.split('-')[0]);
+        if (voice) utter.voice = voice;
+        utter.rate = rateOverride || (lang.startsWith('th') ? Math.min(1.25, speechRate + 0.05) : speechRate);
+        utter.pitch = 1.05;
+
+        if (wordId) {
+          activeWordId = wordId;
+          highlightActiveCard();
+        }
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(fallbackTimer);
+          if (wordId && activeWordId === wordId && !isSeqRunning) {
+            activeWordId = null;
+            highlightActiveCard();
+          }
+          resolve();
+        };
+        const fallbackTimer = setTimeout(finish, Math.max(2200, text.length * 320));
+        utter.onend = finish;
+        utter.onerror = finish;
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    async function spellOutWord(word, skipFinalWord) {
+      const letters = word.en.replace(/[^a-zA-Z]/g, '').toLowerCase().split('');
+      activeWordId = word.id;
+      highlightActiveCard();
+      for (const ch of letters) {
+        if (seqCancel) break;
+        const thLetter = THAI_LETTER_NAMES[ch] || ch;
+        await speakText(thLetter, 'th-TH', word.id, Math.min(1.25, speechRate + 0.05), true);
+        if (seqCancel) break;
+        await new Promise(r => setTimeout(r, 150));
+      }
+      if (!seqCancel && !skipFinalWord) {
+        await new Promise(r => setTimeout(r, 200));
+        await speakText(word.en, 'en-US', word.id, null, true);
+      }
+      if (!isSeqRunning) {
+        activeWordId = null;
+        highlightActiveCard();
+      }
+    }
+
+    function stopSequence() {
+      seqCancel = true;
+      isSeqRunning = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      activeWordId = null;
+      highlightActiveCard();
+    }
+
+    function highlightActiveCard() {
+      document.querySelectorAll('[data-word-card]').forEach(el => {
+        el.classList.toggle('speaking-ring', el.dataset.wordCard === activeWordId);
+      });
+    }
+
+    // =========================================================================
+    // 4. Mode Initializers & Rendering
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatWordNum(n, fallback) {
+      const num = n || fallback;
+      return '#' + String(num).padStart(3, '0');
+    }
+
+    function renderPageTabs() {
+      const tabsEl = document.getElementById('pageTabs');
+      tabsEl.innerHTML = '';
+      pages.forEach((page, idx) => {
+        const isActive = idx === currentPageIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 px-3.5 py-2 rounded-2xl text-left transition border ${
+          isActive
+            ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+            : 'bg-white text-slate-700 border-amber-100 hover:bg-amber-50'
+        }`;
+        btn.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold leading-tight">หน้า ${idx + 1} <span class="en-word font-bold opacity-90">(${escapeHtml(page.title)})</span></div>
+          <div class="text-[11px] font-semibold ${isActive ? 'text-orange-100' : 'text-slate-400'}">${escapeHtml(page.timeLabel || '')} • ${page.words.length} คำ</div>
+        `;
+        btn.addEventListener('click', () => {
+          stopSequence();
+          currentPageIndex = idx;
+          resetModeStates();
+          renderAll();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function resetModeStates() {
+      const words = pages[currentPageIndex]?.words || [];
+      flashWords = [...words];
+      flashIndex = 0;
+      flashRevealed = false;
+      spellIndex = 0;
+      initSpellingWord();
+      quizQueue = [...words].sort(() => Math.random() - 0.5);
+      quizIndex = 0;
+      quizPassedIds = new Set();
+      quizLocked = false;
+      dictIndex = 0;
+      dictTyped = '';
+      dictFeedback = null;
+      speakIndex = 0;
+      speakStatus = '';
+    }
+
+    function renderHeaderAndModes() {
+      const page = pages[currentPageIndex];
+      const firstNum = formatWordNum(page.words[0]?.num, 1);
+      const lastNum = formatWordNum(page.words[page.words.length - 1]?.num, page.words.length);
+
+      document.getElementById('pageHeading').textContent = `หน้า ${currentPageIndex + 1} — ${page.topic}`;
+      document.getElementById('pageBadge').textContent = page.title;
+      document.getElementById('pageSubheading').textContent = `${page.timeLabel || page.title} • คำศัพท์หมายเลข ${firstNum}–${lastNum}`;
+
+      const reviewWords = getReviewWords();
+      const badgeEl = document.getElementById('reviewCountBadge');
+      if (badgeEl) badgeEl.textContent = String(reviewWords.length);
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.mode === currentMode;
+        btn.className = `mode-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
+          active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-amber-50'
+        }`;
+      });
+    }
+
+    function getReviewWords() {
+      const list = [];
+      pages.forEach((p, pIdx) => {
+        p.words.forEach(w => {
+          if (!practicedIds.has(w.id) || weakWordIds.has(w.id)) {
+            list.push({ ...w, pageTitle: p.title, pageIndex: pIdx });
+          }
+        });
+      });
+      return list;
+    }
+
+    function renderModeContent() {
+      const container = document.getElementById('modeContainer');
+      if (currentMode === 'read') renderReadMode(container);
+      else if (currentMode === 'flashcard') renderFlashcardMode(container);
+      else if (currentMode === 'spelling') renderSpellingMode(container);
+      else if (currentMode === 'quiz') renderQuizMode(container);
+      else if (currentMode === 'dictation') renderDictationMode(container);
+      else if (currentMode === 'speak') renderSpeakMode(container);
+      else renderReviewMode(container);
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 1: อ่านทั้งหน้า (Grid View + Read All + Spell All + Hide Reading)
+    // -------------------------------------------------------------------------
+    function renderReadMode(container) {
+      const page = pages[currentPageIndex];
+      const doneCount = page.words.filter(w => practicedIds.has(w.id)).length;
+
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-3.5 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="readAllEnThBtn" type="button" class="px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+              <span>▶️</span><span>อ่านทั้งหน้า (EN→สะกด→ไทย)</span>
+            </button>
+            <button id="spellAllBtn" type="button" class="px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+              <span>🅰️</span><span>สะกดทั้งหน้า</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleReadThBtn" type="button" class="px-3.5 py-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>👁️</span><span>${hideThaiReading ? 'แสดงคำอ่านไทย' : 'ซ่อนคำอ่านไทย'}</span>
+            </button>
+            <div class="px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-xs sm:text-sm flex items-center gap-1">
+              <span>⭐</span><span>${doneCount}/${page.words.length}</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="readGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      `;
+
+      const grid = container.querySelector('#readGrid');
+      page.words.forEach((word, i) => {
+        const isDone = practicedIds.has(word.id);
+        const card = document.createElement('article');
+        card.dataset.wordCard = word.id;
+        card.className = `card-pop bg-white rounded-3xl border-2 p-4 sm:p-5 shadow-sm flex flex-col gap-3.5 ${
+          isDone ? 'border-amber-300 bg-amber-50/20' : 'border-sky-100'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 text-3xl flex items-center justify-center shrink-0">
+                ${escapeHtml(word.emoji || '📘')}
+              </div>
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-bold text-xs en-word">${formatWordNum(word.num, i + 1)}</span>
+                <h3 class="en-word text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(word.en)}</h3>
+                <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                  <span class="text-sm sm:text-base font-bold text-emerald-700">${escapeHtml(word.th)}</span>
+                  ${(!hideThaiReading && word.readTh) ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">(${escapeHtml(word.readTh)})</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <button type="button" data-action="star" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
+              isDone ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600'
+            }">
+              ${isDone ? '⭐ ฝึกแล้ว' : '☆ ยังไม่ได้ฝึก'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-action="en" class="py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+              <span>🔊</span><span>อังกฤษ</span>
+            </button>
+            <button type="button" data-action="spell" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+              <span>🅰️</span><span>สะกดคำ</span>
+            </button>
+            <button type="button" data-action="th" class="py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+              <span>🔊</span><span>ภาษาไทย</span>
+            </button>
+          </div>
+        `;
+
+        card.querySelector('[data-action="en"]').addEventListener('click', () => {
+          stopSequence();
+          speakText(word.en, 'en-US', word.id);
+        });
+        card.querySelector('[data-action="th"]').addEventListener('click', () => {
+          stopSequence();
+          speakText(word.th, 'th-TH', word.id);
+        });
+        card.querySelector('[data-action="spell"]').addEventListener('click', () => {
+          stopSequence();
+          seqCancel = false;
+          spellOutWord(word);
+        });
+        card.querySelector('[data-action="star"]').addEventListener('click', () => {
+          if (practicedIds.has(word.id)) practicedIds.delete(word.id);
+          else { practicedIds.add(word.id); playChime('star'); }
+          saveStars();
+          renderModeContent();
+        });
+
+        grid.appendChild(card);
+      });
+
+      container.querySelector('#toggleReadThBtn').addEventListener('click', () => {
+        hideThaiReading = !hideThaiReading;
+        renderModeContent();
+      });
+
+      container.querySelector('#readAllEnThBtn').addEventListener('click', async () => {
+        if (isSeqRunning) { stopSequence(); return; }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        isSeqRunning = true;
+        seqCancel = false;
+        for (const w of page.words) {
+          if (seqCancel) break;
+          await speakText(w.en, 'en-US', w.id, null, true);
+          if (seqCancel) break;
+          await new Promise(r => setTimeout(r, 250));
+          if (seqCancel) break;
+          await spellOutWord(w, true);
+          if (seqCancel) break;
+          await new Promise(r => setTimeout(r, 250));
+          if (seqCancel) break;
+          await speakText(w.th, 'th-TH', w.id, null, true);
+          if (seqCancel) break;
+          await new Promise(r => setTimeout(r, 450));
+        }
+        stopSequence();
+      });
+
+      container.querySelector('#spellAllBtn').addEventListener('click', async () => {
+        if (isSeqRunning) { stopSequence(); return; }
+        isSeqRunning = true;
+        seqCancel = false;
+        for (const w of page.words) {
+          if (seqCancel) break;
+          await spellOutWord(w);
+          if (seqCancel) break;
+          await new Promise(r => setTimeout(r, 450));
+        }
+        stopSequence();
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 2: บัตรคำ (Flashcard Mode)
+    // -------------------------------------------------------------------------
+    function renderFlashcardMode(container) {
+      if (!flashWords.length) return;
+      const word = flashWords[flashIndex];
+      const isDone = practicedIds.has(word.id);
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="bg-white rounded-2xl border border-amber-100 px-4 py-2.5 mb-4 flex items-center justify-between shadow-sm">
+            <span class="text-sm font-bold text-slate-600">คำที่ <span class="text-orange-600 font-extrabold">${flashIndex + 1}</span> / ${flashWords.length}</span>
+            <button id="shuffleFlashBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5">
+              <span>🔀</span><span>สลับสุ่มคำ</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-6 sm:p-8 text-center">
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs en-word">${formatWordNum(word.num, flashIndex + 1)} • ${escapeHtml(pages[currentPageIndex].title)}</span>
+              <button id="flashStarBtn" type="button" class="px-3 py-1 rounded-full text-xs font-bold border ${
+                isDone ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'
+              }">
+                ${isDone ? '⭐ อ่านได้แล้ว!' : '☆ แตะให้ดาว'}
+              </button>
+            </div>
+
+            <div class="w-24 h-24 mx-auto rounded-3xl bg-amber-50 border border-amber-100 text-5xl flex items-center justify-center mb-4">
+              ${escapeHtml(word.emoji || '📘')}
+            </div>
+
+            <h3 class="en-word text-4xl sm:text-5xl font-extrabold text-slate-900 mb-5">${escapeHtml(word.en)}</h3>
+
+            <button id="revealFlashBtn" type="button" class="w-full max-w-md mx-auto rounded-2xl border-2 border-dashed ${
+              flashRevealed ? 'border-emerald-300 bg-emerald-50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100'
+            } py-4 px-4 mb-6 transition">
+              ${flashRevealed
+                ? `<div class="text-2xl font-extrabold text-emerald-700">${escapeHtml(word.th)}</div>${word.readTh ? `<div class="text-sm font-semibold text-slate-500 mt-0.5">(${escapeHtml(word.readTh)})</div>` : ''}`
+                : `<div class="text-sm font-bold text-slate-600 flex items-center justify-center gap-2"><span>👁️</span><span>แตะเพื่อเฉลยคำแปลภาษาไทย</span></div>`
+              }
+            </button>
+
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+              <button id="flashEnBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-sm flex items-center gap-1.5">
+                <span>🔊</span><span>อังกฤษ</span>
+              </button>
+              <button id="flashSpellBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm flex items-center gap-1.5">
+                <span>🅰️</span><span>สะกดคำ</span>
+              </button>
+              <button id="flashThBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm flex items-center gap-1.5">
+                <span>🔊</span><span>ภาษาไทย</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button id="flashPrevBtn" type="button" ${flashIndex === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 disabled:opacity-40 font-bold text-sm text-slate-700 shadow-sm">
+              ‹ คำก่อนหน้า
+            </button>
+            <div class="flex items-center gap-1.5">
+              ${flashWords.map((_, i) => `<span class="h-2.5 rounded-full transition-all ${i === flashIndex ? 'w-6 bg-orange-500' : 'w-2.5 bg-slate-300'}"></span>`).join('')}
+            </div>
+            <button id="flashNextBtn" type="button" ${flashIndex === flashWords.length - 1 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold text-sm shadow-sm">
+              คำถัดไป ›
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.querySelector('#shuffleFlashBtn').addEventListener('click', () => {
+        flashWords = [...flashWords].sort(() => Math.random() - 0.5);
+        flashIndex = 0;
+        flashRevealed = false;
+        renderModeContent();
+      });
+      container.querySelector('#revealFlashBtn').addEventListener('click', () => {
+        flashRevealed = !flashRevealed;
+        renderModeContent();
+      });
+      container.querySelector('#flashStarBtn').addEventListener('click', () => {
+        if (practicedIds.has(word.id)) practicedIds.delete(word.id);
+        else { practicedIds.add(word.id); playChime('star'); }
+        saveStars();
+        renderModeContent();
+      });
+      container.querySelector('#flashEnBtn').addEventListener('click', () => { stopSequence(); speakText(word.en, 'en-US'); });
+      container.querySelector('#flashThBtn').addEventListener('click', () => { stopSequence(); speakText(word.th, 'th-TH'); });
+      container.querySelector('#flashSpellBtn').addEventListener('click', () => { stopSequence(); seqCancel = false; spellOutWord(word); });
+      container.querySelector('#flashPrevBtn').addEventListener('click', () => {
+        if (flashIndex > 0) { flashIndex--; flashRevealed = false; renderModeContent(); }
+      });
+      container.querySelector('#flashNextBtn').addEventListener('click', () => {
+        if (flashIndex < flashWords.length - 1) { flashIndex++; flashRevealed = false; renderModeContent(); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 3: ฝึกสะกดคำ (Interactive Letter Tile Spelling)
+    // -------------------------------------------------------------------------
+    const TILE_COLORS = [
+      'bg-sky-100 border-sky-300 text-sky-900',
+      'bg-amber-100 border-amber-300 text-amber-900',
+      'bg-emerald-100 border-emerald-300 text-emerald-900',
+      'bg-rose-100 border-rose-300 text-rose-900',
+      'bg-violet-100 border-violet-300 text-violet-900'
+    ];
+
+    function initSpellingWord() {
+      const words = pages[currentPageIndex]?.words || [];
+      if (!words.length) return;
+      const word = words[spellIndex] || words[0];
+      const letters = word.en.replace(/[^a-zA-Z]/g, '').toLowerCase().split('');
+      spellSlots = Array(letters.length).fill(null);
+      spellPool = letters
+        .map((ch, idx) => ({ id: idx, ch, used: false, color: TILE_COLORS[idx % TILE_COLORS.length] }))
+        .sort(() => Math.random() - 0.5);
+      spellSolved = false;
+    }
+
+    function renderSpellingMode(container) {
+      const words = pages[currentPageIndex].words;
+      const word = words[spellIndex];
+      const targetLetters = word.en.replace(/[^a-zA-Z]/g, '').toLowerCase().split('');
+      const passedCount = words.filter(w => spelledIds.has(w.id)).length;
+      const nextEmptyIdx = spellSlots.findIndex(s => s === null);
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="bg-white rounded-2xl border border-amber-100 px-4 py-2.5 mb-4 flex items-center justify-between shadow-sm">
+            <span class="text-sm font-bold text-slate-600">ข้อที่ <span class="text-orange-600 font-extrabold">${spellIndex + 1}</span> / ${words.length}</span>
+            <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs">🏅 สะกดผ่านแล้ว ${passedCount}/${words.length}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 ${spellSolved ? 'border-emerald-400 bg-emerald-50/20' : 'border-amber-200'} shadow-sm p-6 sm:p-8 text-center">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-50 border border-amber-100 text-4xl flex items-center justify-center mb-3">
+              ${escapeHtml(word.emoji || '📘')}
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4">${escapeHtml(word.th)}</h3>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+              <button id="spellListenEn" type="button" class="px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm shadow-sm">
+                🔊 ฟังเสียงอังกฤษ
+              </button>
+              <button id="spellListenTh" type="button" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm">
+                🔊 ฟังภาษาไทย
+              </button>
+              <button id="spellHintBtn" type="button" class="px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-xs sm:text-sm">
+                💡 ใบ้ตัวถัดไป
+              </button>
+            </div>
+
+            <!-- Target Slots -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+              ${spellSlots.map((slot, i) => `
+                <button type="button" data-slot="${i}" class="en-word w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 text-2xl font-extrabold flex items-center justify-center transition ${
+                  slot
+                    ? (spellSolved ? 'bg-emerald-100 border-emerald-400 text-emerald-800' : 'bg-white border-slate-400 text-slate-900 shadow-sm')
+                    : (i === nextEmptyIdx ? 'bg-amber-50 border-dashed border-orange-400' : 'bg-slate-50 border-slate-200')
+                }">
+                  ${slot ? escapeHtml(slot.ch) : ''}
+                </button>
+              `).join('')}
+            </div>
+
+            <p class="text-xs font-semibold ${spellSolved ? 'text-emerald-600 font-extrabold text-sm' : 'text-slate-400'} mb-4">
+              ${spellSolved ? `🎉 เก่งมาก! สะกดคำว่า "${word.en}" ถูกต้อง!` : 'แตะตัวอักษรด้านล่างเรียงให้ถูกต้องทีละตัว'}
+            </p>
+
+            <!-- Letter Pool -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+              ${spellPool.map(tile => `
+                <button type="button" data-tile="${tile.id}" ${tile.used || spellSolved ? 'disabled' : ''} class="en-word w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 text-2xl font-extrabold transition shadow-sm ${
+                  tile.used ? 'opacity-20 bg-slate-100 border-slate-200' : `${tile.color} hover:scale-105`
+                }">
+                  ${escapeHtml(tile.ch)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button id="spellPrevBtn" type="button" ${spellIndex === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 disabled:opacity-40 font-bold text-sm text-slate-700 shadow-sm">
+              ‹ คำก่อนหน้า
+            </button>
+            <button id="spellResetBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700">
+              🔄 เริ่มใหม่
+            </button>
+            <button id="spellNextBtn" type="button" ${spellIndex === words.length - 1 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold text-sm shadow-sm">
+              คำถัดไป ›
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.querySelector('#spellListenEn').addEventListener('click', () => speakText(word.en, 'en-US'));
+      container.querySelector('#spellListenTh').addEventListener('click', () => speakText(word.th, 'th-TH'));
+
+      container.querySelector('#spellHintBtn').addEventListener('click', () => {
+        if (spellSolved) return;
+        const pos = spellSlots.findIndex(s => s === null);
+        if (pos === -1) return;
+        const neededChar = targetLetters[pos];
+        const matchTile = spellPool.find(t => !t.used && t.ch === neededChar);
+        if (matchTile) {
+          placeSpellingTile(matchTile.id, targetLetters, word);
+        }
+      });
+
+      container.querySelectorAll('[data-tile]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tileId = parseInt(btn.dataset.tile, 10);
+          placeSpellingTile(tileId, targetLetters, word);
+        });
+      });
+
+      container.querySelectorAll('[data-slot]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (spellSolved) return;
+          const slotIdx = parseInt(btn.dataset.slot, 10);
+          const placed = spellSlots[slotIdx];
+          if (!placed) return;
+          const tile = spellPool.find(t => t.id === placed.id);
+          if (tile) tile.used = false;
+          spellSlots[slotIdx] = null;
+          renderModeContent();
+        });
+      });
+
+      container.querySelector('#spellResetBtn').addEventListener('click', () => {
+        initSpellingWord();
+        renderModeContent();
+      });
+      container.querySelector('#spellPrevBtn').addEventListener('click', () => {
+        if (spellIndex > 0) { spellIndex--; initSpellingWord(); renderModeContent(); }
+      });
+      container.querySelector('#spellNextBtn').addEventListener('click', () => {
+        if (spellIndex < words.length - 1) { spellIndex++; initSpellingWord(); renderModeContent(); }
+      });
+    }
+
+    function placeSpellingTile(tileId, targetLetters, word) {
+      const pos = spellSlots.findIndex(s => s === null);
+      if (pos === -1) return;
+      const tile = spellPool.find(t => t.id === tileId);
+      if (!tile || tile.used) return;
+      tile.used = true;
+      spellSlots[pos] = tile;
+      playChime('pop');
+
+      if (spellSlots.every(s => s !== null)) {
+        const attempt = spellSlots.map(s => s.ch).join('');
+        if (attempt === targetLetters.join('')) {
+          spellSolved = true;
+          spelledIds.add(word.id);
+          practicedIds.add(word.id);
+          saveSpelled();
+          saveStars();
+          playChime('star');
+          try { confetti({ particleCount: 55, spread: 55, origin: { y: 0.7 } }); } catch (e) {}
+          speakText(word.en, 'en-US');
+        } else {
+          playChime('err');
+          weakWordIds.add(word.id);
+          saveWeak();
+          showToast('เกือบถูกแล้ว! กดตัวอักษรในช่องเพื่อสลับใหม่นะ');
+        }
+      }
+      renderModeContent();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 4: ฟังแล้วเลือก (Listening Quiz)
+    // -------------------------------------------------------------------------
+    function renderQuizMode(container) {
+      if (!quizQueue.length) return;
+      if (quizIndex >= quizQueue.length) {
+        recordPracticeLog('ฟังแล้วเลือก', `${quizPassedIds.size}/${quizQueue.length} คำ`);
+        try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } }); } catch (e) {}
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white rounded-3xl border-2 border-sky-200 shadow-sm p-8 text-center space-y-4">
+            <div class="text-5xl">🏆</div>
+            <h3 class="text-2xl font-extrabold text-slate-900">เยี่ยมมาก! ฟังแล้วเลือกครบทุกข้อ</h3>
+            <p class="text-lg font-bold text-sky-600">ผ่านแล้ว ${quizPassedIds.size} / ${quizQueue.length} คำ</p>
+            <button id="restartQuizBtn" type="button" class="px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm shadow-sm">
+              🔄 เล่นรอบใหม่
+            </button>
+          </div>
+        `;
+        container.querySelector('#restartQuizBtn').addEventListener('click', () => {
+          resetModeStates();
+          renderModeContent();
+        });
+        return;
+      }
+
+      const target = quizQueue[quizIndex];
+      const allWords = pages.flatMap(p => p.words).filter(w => w.id !== target.id);
+      const distractors = allWords.sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="bg-white rounded-2xl border border-amber-100 px-4 py-2.5 mb-4 flex items-center justify-between shadow-sm">
+            <span class="text-sm font-bold text-slate-600">ข้อที่ <span class="text-orange-600 font-extrabold">${quizIndex + 1}</span> / ${quizQueue.length}</span>
+            <span class="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-bold text-xs">🏆 ผ่านแล้ว ${quizPassedIds.size}/${quizQueue.length}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-sky-200 shadow-sm p-6 sm:p-8 text-center">
+            <p class="text-sm font-semibold text-slate-500 mb-4">ฟังเสียงภาษาอังกฤษ แล้วเลือกภาพที่ตรงกับคำศัพท์</p>
+            <button id="quizSpeakBtn" type="button" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-base shadow-md transition mb-6">
+              🔊 กดฟังเสียงคำศัพท์
+            </button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              ${options.map((opt, i) => `
+                <button type="button" data-qopt="${i}" class="card-pop p-5 rounded-2xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50 transition flex flex-col items-center gap-2">
+                  <span class="text-4xl">${escapeHtml(opt.emoji || '📘')}</span>
+                  <span class="text-lg font-extrabold text-slate-800">${escapeHtml(opt.th)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.querySelector('#quizSpeakBtn').addEventListener('click', () => speakText(target.en, 'en-US'));
+      speakText(target.en, 'en-US');
+
+      container.querySelectorAll('[data-qopt]').forEach((btn, i) => {
+        btn.addEventListener('click', () => {
+          if (quizLocked) return;
+          const chosen = options[i];
+          if (chosen.id === target.id) {
+            quizLocked = true;
+            quizPassedIds.add(target.id);
+            practicedIds.add(target.id);
+            saveStars();
+            playChime('star');
+            btn.classList.remove('border-slate-200');
+            btn.classList.add('border-emerald-500', 'bg-emerald-50');
+            setTimeout(() => {
+              quizIndex++;
+              quizLocked = false;
+              renderModeContent();
+            }, 650);
+          } else {
+            playChime('err');
+            weakWordIds.add(target.id);
+            saveWeak();
+            btn.classList.remove('border-slate-200');
+            btn.classList.add('border-rose-400', 'bg-rose-50');
+            showToast('ลองฟังเสียงแล้วเลือกใหม่อีกครั้งนะ!');
+          }
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 5: เขียนตามคำบอก (Dictation with On-Screen A-Z Keyboard for iPad)
+    // -------------------------------------------------------------------------
+    function renderDictationMode(container) {
+      const words = pages[currentPageIndex].words;
+      if (!words.length) return;
+      const word = words[dictIndex] || words[0];
+      const passedCount = words.filter(w => dictatedIds.has(w.id)).length;
+      const kbRows = [
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['z','x','c','v','b','n','m']
+      ];
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="bg-white rounded-2xl border border-amber-100 px-4 py-2.5 mb-4 flex items-center justify-between shadow-sm">
+            <span class="text-sm font-bold text-slate-600">ข้อที่ <span class="text-orange-600 font-extrabold">${dictIndex + 1}</span> / ${words.length}</span>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">✍️ เขียนผ่านแล้ว ${passedCount}/${words.length}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 ${dictFeedback === 'ok' ? 'border-emerald-400 bg-emerald-50/20' : 'border-sky-200'} shadow-sm p-5 sm:p-7 text-center">
+            <p class="text-xs sm:text-sm font-bold text-slate-500 mb-3">ฟังเสียงคำศัพท์ แล้วพิมพ์คำภาษาอังกฤษให้ถูกต้อง</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+              <button id="dictSpeakEn" type="button" class="px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-sm">
+                🔊 ฟังคำศัพท์
+              </button>
+              <button id="dictSpeakTh" type="button" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm">
+                🔊 ฟังคำแปล (${escapeHtml(word.th)})
+              </button>
+            </div>
+
+            <div class="max-w-sm mx-auto mb-3">
+              <input id="dictInput" type="text" value="${escapeHtml(dictTyped)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำศัพท์ที่นี่..." class="en-word w-full text-center text-2xl sm:text-3xl font-extrabold rounded-2xl border-2 border-slate-300 focus:border-sky-500 outline-none py-3 px-4 bg-slate-50">
+            </div>
+
+            ${dictFeedback === 'ok' ? `<p class="text-emerald-600 font-extrabold text-sm mb-3">🎉 ถูกต้อง! "${escapeHtml(word.en)}"</p>` : ''}
+            ${dictFeedback === 'err' ? `<p class="text-rose-600 font-bold text-sm mb-3">ยังไม่ถูกนะ ลองฟังเสียงอีกครั้งแล้วพิมพ์ใหม่ (คำที่ถูกขึ้นต้นด้วย "${escapeHtml(word.en[0])}")</p>` : ''}
+
+            <div class="flex items-center justify-center gap-2 mb-4">
+              <button id="dictCheckBtn" type="button" class="px-6 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold text-sm shadow-sm">
+                ✅ ตรวจคำตอบ
+              </button>
+              <button id="dictClearBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                ลบทั้งหมด
+              </button>
+            </div>
+
+            <!-- Kid-friendly On-Screen Keyboard (no iPad autocorrect!) -->
+            <div class="space-y-1.5 pt-2 border-t border-slate-100">
+              ${kbRows.map((row, rIdx) => `
+                <div class="flex items-center justify-center gap-1 sm:gap-1.5">
+                  ${row.map(ch => `
+                    <button type="button" data-kb="${ch}" class="en-word w-8 h-10 sm:w-10 sm:h-11 rounded-xl bg-slate-100 hover:bg-sky-100 active:bg-sky-200 border border-slate-200 font-bold text-base sm:text-lg text-slate-800">${ch}</button>
+                  `).join('')}
+                  ${rIdx === 2 ? `<button type="button" id="dictBksp" class="px-3 h-10 sm:h-11 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-sm text-rose-700">⌫</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button id="dictPrevBtn" type="button" ${dictIndex === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 disabled:opacity-40 font-bold text-sm text-slate-700 shadow-sm">
+              ‹ คำก่อนหน้า
+            </button>
+            <button id="dictNextBtn" type="button" ${dictIndex === words.length - 1 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold text-sm shadow-sm">
+              คำถัดไป ›
+            </button>
+          </div>
+        </div>
+      `;
+
+      const inputEl = container.querySelector('#dictInput');
+      inputEl.addEventListener('input', (e) => { dictTyped = e.target.value; dictFeedback = null; });
+      inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkDictation(word); });
+
+      container.querySelector('#dictSpeakEn').addEventListener('click', () => speakText(word.en, 'en-US'));
+      container.querySelector('#dictSpeakTh').addEventListener('click', () => speakText(word.th, 'th-TH'));
+      container.querySelector('#dictCheckBtn').addEventListener('click', () => checkDictation(word));
+      container.querySelector('#dictClearBtn').addEventListener('click', () => { dictTyped = ''; dictFeedback = null; renderModeContent(); });
+      container.querySelector('#dictBksp').addEventListener('click', () => { dictTyped = dictTyped.slice(0, -1); dictFeedback = null; renderModeContent(); });
+      container.querySelectorAll('[data-kb]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playChime('pop');
+          dictTyped += btn.dataset.kb;
+          dictFeedback = null;
+          renderModeContent();
+        });
+      });
+      container.querySelector('#dictPrevBtn').addEventListener('click', () => {
+        if (dictIndex > 0) { dictIndex--; dictTyped = ''; dictFeedback = null; renderModeContent(); }
+      });
+      container.querySelector('#dictNextBtn').addEventListener('click', () => {
+        if (dictIndex < words.length - 1) { dictIndex++; dictTyped = ''; dictFeedback = null; renderModeContent(); }
+      });
+    }
+
+    function checkDictation(word) {
+      const attempt = dictTyped.trim().toLowerCase();
+      if (!attempt) { showToast('ลองพิมพ์คำศัพท์ก่อนนะ'); return; }
+      if (attempt === word.en.toLowerCase()) {
+        dictFeedback = 'ok';
+        dictatedIds.add(word.id);
+        practicedIds.add(word.id);
+        weakWordIds.delete(word.id);
+        saveDictated();
+        saveStars();
+        saveWeak();
+        playChime('star');
+        try { confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } }); } catch (e) {}
+        recordPracticeLog('เขียนตามคำบอก', `ถูก: ${word.en}`);
+      } else {
+        dictFeedback = 'err';
+        weakWordIds.add(word.id);
+        saveWeak();
+        playChime('err');
+      }
+      renderModeContent();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 6: ฝึกพูดตาม (Pronunciation Check + iPad Fallback)
+    // -------------------------------------------------------------------------
+    function renderSpeakMode(container) {
+      const words = pages[currentPageIndex].words;
+      if (!words.length) return;
+      const word = words[speakIndex] || words[0];
+      const isDone = practicedIds.has(word.id);
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="bg-white rounded-2xl border border-amber-100 px-4 py-2.5 mb-4 flex items-center justify-between shadow-sm">
+            <span class="text-sm font-bold text-slate-600">คำที่ <span class="text-orange-600 font-extrabold">${speakIndex + 1}</span> / ${words.length}</span>
+            <span class="px-3 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800 font-bold text-xs">${isDone ? '⭐ พูดผ่านแล้ว' : '🎤 รอฝึกพูด'}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-violet-200 shadow-sm p-6 sm:p-8 text-center">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-violet-50 border border-violet-100 text-4xl flex items-center justify-center mb-3">
+              ${escapeHtml(word.emoji || '📘')}
+            </div>
+            <h3 class="en-word text-4xl sm:text-5xl font-extrabold text-slate-900 mb-1">${escapeHtml(word.en)}</h3>
+            <p class="text-lg font-bold text-emerald-700 mb-1">${escapeHtml(word.th)} ${word.readTh ? `<span class="text-sm text-slate-500">(${escapeHtml(word.readTh)})</span>` : ''}</p>
+            <p class="text-xs text-slate-400 mb-5">กดฟังตัวอย่าง แล้วกดปุ่มไมโครโฟนเพื่อพูดตาม</p>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
+              <button id="spkListenBtn" type="button" class="px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-sm">
+                🔊 ฟังตัวอย่าง
+              </button>
+              <button id="spkMicBtn" type="button" class="px-6 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-sm shadow-md">
+                🎤 กดเพื่อพูดตาม
+              </button>
+            </div>
+
+            ${speakStatus ? `<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 mb-4">${escapeHtml(speakStatus)}</div>` : ''}
+
+            <button id="spkManualPassBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs">
+              ⭐ พูดชัดแล้ว (บันทึกดาว)
+            </button>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button id="spkPrevBtn" type="button" ${speakIndex === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 disabled:opacity-40 font-bold text-sm text-slate-700 shadow-sm">
+              ‹ คำก่อนหน้า
+            </button>
+            <button id="spkNextBtn" type="button" ${speakIndex === words.length - 1 ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold text-sm shadow-sm">
+              คำถัดไป ›
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.querySelector('#spkListenBtn').addEventListener('click', () => speakText(word.en, 'en-US'));
+      container.querySelector('#spkManualPassBtn').addEventListener('click', () => {
+        practicedIds.add(word.id);
+        weakWordIds.delete(word.id);
+        saveStars();
+        saveWeak();
+        playChime('star');
+        speakStatus = `🌟 เยี่ยมมาก! บันทึกดาวคำว่า "${word.en}" แล้ว`;
+        recordPracticeLog('ฝึกพูดตาม', `ผ่าน: ${word.en}`);
+        renderAll();
+      });
+
+      container.querySelector('#spkMicBtn').addEventListener('click', () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          speakStatus = 'อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับไมโครโฟนอัตโนมัติ กดฟังเสียงแล้วพูดตาม จากนั้นกดปุ่ม "พูดชัดแล้ว (บันทึกดาว)" ได้เลยครับ';
+          renderModeContent();
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        speakStatus = `🎙️ กำลังฟัง... พูดคำว่า "${word.en}" ได้เลย`;
+        renderModeContent();
+
+        rec.onresult = (event) => {
+          const results = Array.from(event.results[0]).map(r => r.transcript.toLowerCase().trim());
+          const target = word.en.toLowerCase().trim();
+          const matched = results.some(r => r.includes(target) || target.includes(r));
+          if (matched) {
+            practicedIds.add(word.id);
+            weakWordIds.delete(word.id);
+            saveStars();
+            saveWeak();
+            playChime('star');
+            try { confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } }); } catch (e) {}
+            speakStatus = `🌟 เก่งมาก! ออกเสียง "${word.en}" ถูกต้อง!`;
+            recordPracticeLog('ฝึกพูดตาม', `พูดถูก: ${word.en}`);
+          } else {
+            weakWordIds.add(word.id);
+            saveWeak();
+            playChime('err');
+            speakStatus = `ได้ยินว่า "${results[0]}" ลองกดฟังตัวอย่างแล้วพูดใหม่อีกครั้งนะ`;
+          }
+          renderAll();
+        };
+        rec.onerror = () => {
+          speakStatus = 'ไม่ได้ยินเสียง หรือเบราว์เซอร์ไม่อนุญาตไมโครโฟน กดปุ่ม "พูดชัดแล้ว" แทนได้ครับ';
+          renderModeContent();
+        };
+        rec.start();
+      });
+
+      container.querySelector('#spkPrevBtn').addEventListener('click', () => {
+        if (speakIndex > 0) { speakIndex--; speakStatus = ''; renderModeContent(); }
+      });
+      container.querySelector('#spkNextBtn').addEventListener('click', () => {
+        if (speakIndex < words.length - 1) { speakIndex++; speakStatus = ''; renderModeContent(); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 7: ทบทวนคำที่ยังไม่คล่อง (Smart Review Across All Pages)
+    // -------------------------------------------------------------------------
+    function renderReviewMode(container) {
+      const reviewList = getReviewWords();
+      if (!reviewList.length) {
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white rounded-3xl border-2 border-emerald-200 shadow-sm p-8 text-center space-y-3">
+            <div class="text-5xl">🌟</div>
+            <h3 class="text-2xl font-extrabold text-slate-900">เก่งที่สุด! ฝึกคล่องครบทุกคำแล้ว</h3>
+            <p class="text-sm text-slate-500">ไม่มีคำศัพท์ค้างทบทวนในตอนนี้</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-rose-900 text-sm sm:text-base">🔁 คำศัพท์ที่ควรทบทวน (${reviewList.length} คำ)</h3>
+            <p class="text-xs text-rose-700">รวบรวมคำที่ยังไม่ได้ดาว หรือคำที่เคยสะกดผิดจากทุกหน้า</p>
+          </div>
+        </div>
+        <div id="reviewGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      `;
+
+      const grid = container.querySelector('#reviewGrid');
+      reviewList.forEach(word => {
+        const card = document.createElement('article');
+        card.dataset.wordCard = word.id;
+        card.className = 'card-pop bg-white rounded-3xl border-2 border-rose-100 p-4 sm:p-5 shadow-sm flex flex-col gap-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 text-2xl flex items-center justify-center shrink-0">
+                ${escapeHtml(word.emoji || '📘')}
+              </div>
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-bold text-[11px] en-word">${escapeHtml(word.pageTitle)}</span>
+                <h4 class="en-word text-2xl font-extrabold text-slate-900">${escapeHtml(word.en)}</h4>
+                <p class="text-sm font-bold text-emerald-700">${escapeHtml(word.th)} ${word.readTh ? `<span class="text-xs text-slate-500">(${escapeHtml(word.readTh)})</span>` : ''}</p>
+              </div>
+            </div>
+            <button type="button" data-action="mastered" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm">
+              ⭐ คล่องแล้ว
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-action="en" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 font-bold text-xs">🔊 อังกฤษ</button>
+            <button type="button" data-action="spell" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs">🅰️ สะกดคำ</button>
+            <button type="button" data-action="th" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs">🔊 ภาษาไทย</button>
+          </div>
+        `;
+        card.querySelector('[data-action="en"]').addEventListener('click', () => { stopSequence(); speakText(word.en, 'en-US', word.id); });
+        card.querySelector('[data-action="spell"]').addEventListener('click', () => { stopSequence(); seqCancel = false; spellOutWord(word); });
+        card.querySelector('[data-action="th"]').addEventListener('click', () => { stopSequence(); speakText(word.th, 'th-TH', word.id); });
+        card.querySelector('[data-action="mastered"]').addEventListener('click', () => {
+          practicedIds.add(word.id);
+          weakWordIds.delete(word.id);
+          saveStars();
+          saveWeak();
+          playChime('star');
+          renderAll();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Parent Summary Dashboard Modal
+    // -------------------------------------------------------------------------
+    function openStatsModal() {
+      const totalWords = pages.reduce((sum, p) => sum + p.words.length, 0);
+      const reviewWords = getReviewWords();
+      const body = document.getElementById('statsBody');
+
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <div class="text-2xl font-extrabold text-amber-700">${practicedIds.size}/${totalWords}</div>
+            <div class="text-xs font-bold text-amber-900">⭐ คำที่ฝึกแล้ว</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+            <div class="text-2xl font-extrabold text-emerald-700">${spelledIds.size + dictatedIds.size}</div>
+            <div class="text-xs font-bold text-emerald-900">✏️ สะกด & เขียนผ่าน</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+            <div class="text-2xl font-extrabold text-rose-700">${reviewWords.length}</div>
+            <div class="text-xs font-bold text-rose-900">🔁 รอทบทวน</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800 mb-2">ความคืบหน้ารายหน้า</h3>
+          <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+            ${pages.map((p, idx) => {
+              const done = p.words.filter(w => practicedIds.has(w.id)).length;
+              const pct = p.words.length ? Math.round((done / p.words.length) * 100) : 0;
+              return `
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span>หน้า ${idx + 1} (${escapeHtml(p.title)}) — ${escapeHtml(p.topic)}</span>
+                    <span class="text-sky-700">${done}/${p.words.length} (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800 mb-2">ประวัติการฝึกล่าสุด</h3>
+          ${practiceLogs.length ? `
+            <div class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+              ${practiceLogs.slice(0, 10).map(l => `
+                <div class="flex items-center justify-between text-xs bg-indigo-50/50 border border-indigo-100 rounded-xl px-3 py-2">
+                  <span class="font-bold text-slate-700">${escapeHtml(l.mode)} (${escapeHtml(l.page)})</span>
+                  <span class="font-semibold text-indigo-700">${escapeHtml(l.result)}</span>
+                  <span class="text-slate-400">${escapeHtml(l.date)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-slate-400">ยังไม่มีประวัติการฝึก (ลองเล่นโหมดฟังแล้วเลือก เขียนตามคำบอก หรือฝึกพูดตาม)</p>`}
+        </div>
+      `;
+      document.getElementById('statsModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 5. Photo Upload + OCR (Tesseract.js)
+    // =========================================================================
+    let draftWords = [];
+    let selectedImageDataUrl = '';
+
+    function openPhotoModal() {
+      stopSequence();
+      draftWords = [{ en: '', th: '', readTh: '' }, { en: '', th: '', readTh: '' }];
+      selectedImageDataUrl = '';
+      document.getElementById('photoPreviewWrap').classList.add('hidden');
+      document.getElementById('runOcrBtn').classList.add('hidden');
+      document.getElementById('ocrProgressWrap').classList.add('hidden');
+      document.getElementById('photoInput').value = '';
+
+      const select = document.getElementById('targetPageSelect');
+      select.innerHTML = `<option value="__new__">+ สร้างหน้าใหม่</option>` +
+        pages.map((p, idx) => `<option value="${idx}">เพิ่มต่อใน: หน้า ${idx + 1} (${escapeHtml(p.title)})</option>`).join('');
+      document.getElementById('newPageTitle').value = `${pages.length + 1}th time`;
+      toggleNewPageInput();
+      renderDraftRows();
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function toggleNewPageInput() {
+      document.getElementById('newPageTitleWrap').classList.toggle('hidden', document.getElementById('targetPageSelect').value !== '__new__');
+    }
+
+    function renderDraftRows() {
+      const wrap = document.getElementById('draftRows');
+      wrap.innerHTML = '';
+      draftWords.forEach((row, idx) => {
+        const div = document.createElement('div');
+        div.className = 'grid grid-cols-12 gap-2 items-center';
+        div.innerHTML = `
+          <input type="text" data-field="en" value="${escapeHtml(row.en)}" placeholder="อังกฤษ (apple)" class="col-span-4 rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-semibold en-word">
+          <input type="text" data-field="th" value="${escapeHtml(row.th)}" placeholder="ไทย (แอปเปิล)" class="col-span-4 rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-semibold">
+          <input type="text" data-field="readTh" value="${escapeHtml(row.readTh || '')}" placeholder="คำอ่าน (แอป-เปิล)" class="col-span-3 rounded-xl border border-slate-300 px-2.5 py-2 text-sm">
+          <button type="button" data-remove class="col-span-1 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm">✕</button>
+        `;
+        div.querySelector('[data-field="en"]').addEventListener('input', (e) => { draftWords[idx].en = e.target.value; });
+        div.querySelector('[data-field="th"]').addEventListener('input', (e) => { draftWords[idx].th = e.target.value; });
+        div.querySelector('[data-field="readTh"]').addEventListener('input', (e) => { draftWords[idx].readTh = e.target.value; });
+        div.querySelector('[data-remove]').addEventListener('click', () => {
+          draftWords.splice(idx, 1);
+          renderDraftRows();
+        });
+        wrap.appendChild(div);
+      });
+    }
+
+    function parseOcrLines(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        const cleaned = line.replace(/^\d+[\.\)]\s*/, '').trim();
+        const enMatch = cleaned.match(/[A-Za-z][A-Za-z\s'-]{1,25}/);
+        const thMatch = cleaned.match(/[\u0E00-\u0E7F][\u0E00-\u0E7F\s,]{0,40}/);
+        if (enMatch) {
+          const en = enMatch[0].trim().toLowerCase();
+          const th = thMatch ? thMatch[0].trim() : '';
+          if (en.length >= 2 && !/^(time|st|nd|rd|th)$/i.test(en)) {
+            parsed.push({ en, th, readTh: '' });
+          }
+        }
+      }
+      return parsed;
+    }
+
+    async function runOcrOnPhoto() {
+      if (!selectedImageDataUrl || typeof Tesseract === 'undefined') {
+        showToast('ไม่สามารถอ่านรูปอัตโนมัติได้ กรุณาพิมพ์คำศัพท์ด้านล่าง');
+        return;
+      }
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const statusText = document.getElementById('ocrStatusText');
+      const percentEl = document.getElementById('ocrPercent');
+      const barEl = document.getElementById('ocrBar');
+      progressWrap.classList.remove('hidden');
+
+      try {
+        const result = await Tesseract.recognize(selectedImageDataUrl, 'eng+tha', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              statusText.textContent = 'กำลังอ่านคำศัพท์จากรูป...';
+              percentEl.textContent = `${pct}%`;
+              barEl.style.width = `${pct}%`;
+            }
+          }
+        });
+        const found = parseOcrLines(result.data.text || '');
+        if (found.length) {
+          draftWords = found;
+          renderDraftRows();
+          showToast(`พบ ${found.length} คำ! กรุณาตรวจความถูกต้องก่อนบันทึก`);
+        } else {
+          showToast('อ่านข้อความไม่ชัด ลองพิมพ์คำศัพท์ลงในช่องด้านล่างได้เลย');
+        }
+      } catch (e) {
+        showToast('อ่านรูปไม่สำเร็จ กรุณาพิมพ์คำศัพท์ลงในช่องด้านล่าง');
+      } finally {
+        progressWrap.classList.add('hidden');
+      }
+    }
+
+    function saveDraftVocab() {
+      const valid = draftWords
+        .map(w => ({ en: w.en.trim(), th: w.th.trim(), readTh: (w.readTh || '').trim() }))
+        .filter(w => w.en && w.th);
+      if (!valid.length) {
+        showToast('กรุณากรอกคำศัพท์ภาษาอังกฤษและความหมายภาษาไทยอย่างน้อย 1 คำ');
+        return;
+      }
+      let maxNum = pages.reduce((m, p) => Math.max(m, ...p.words.map(w => w.num || 0)), 0);
+      const newWords = valid.map((w, i) => ({
+        id: `custom-${Date.now()}-${i}`,
+        num: ++maxNum,
+        en: w.en,
+        th: w.th,
+        readTh: w.readTh,
+        emoji: '📝'
+      }));
+
+      const targetVal = document.getElementById('targetPageSelect').value;
+      if (targetVal === '__new__') {
+        const title = document.getElementById('newPageTitle').value.trim() || `${pages.length + 1}th time`;
+        pages.push({
+          id: `page-${Date.now()}`,
+          title,
+          timeLabel: `ครั้งที่ ${pages.length + 1}`,
+          date: 'เพิ่มเติม',
+          topic: 'คำศัพท์จากรูปถ่าย',
+          words: newWords
+        });
+        currentPageIndex = pages.length - 1;
+      } else {
+        const idx = parseInt(targetVal, 10);
+        pages[idx].words.push(...newWords);
+        currentPageIndex = idx;
+      }
+      savePages();
+      document.getElementById('photoModal').classList.add('hidden');
+      resetModeStates();
+      renderAll();
+      playChime('star');
+      showToast(`บันทึกคำศัพท์เพิ่ม ${newWords.length} คำเรียบร้อย!`);
+    }
+
+    // =========================================================================
+    // 6. Main Render & Bindings
+    // =========================================================================
+    function renderAll() {
+      renderSpeedButtons();
+      renderPageTabs();
+      renderHeaderAndModes();
+      renderModeContent();
+    }
+
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopSequence();
+        currentMode = btn.dataset.mode;
+        resetModeStates();
+        renderAll();
+      });
+    });
+
+    function renderSpeedButtons() {
+      document.querySelectorAll('.speed-opt').forEach(btn => {
+        const val = parseFloat(btn.dataset.speed);
+        const active = Math.abs(val - speechRate) < 0.01;
+        btn.className = `speed-opt px-2.5 py-1 rounded-full text-xs font-bold transition ${
+          active ? 'bg-sky-600 text-white shadow-sm' : 'text-sky-800 hover:bg-sky-100'
+        }`;
+      });
+    }
+
+    document.querySelectorAll('.speed-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        speechRate = parseFloat(btn.dataset.speed);
+        try { localStorage.setItem(STORAGE_KEY_SPEED, String(speechRate)); } catch (e) {}
+        renderSpeedButtons();
+        playChime('pop');
+        const labels = { 0.5: 'ช้ามาก (0.5x)', 0.7: 'ช้าชัดเจน (0.7x)', 0.9: 'ปกติ (0.9x)', 1.15: 'เร็ว (1.15x)' };
+        showToast(`ความเร็วเสียง: ${labels[speechRate] || speechRate + 'x'}`);
+      });
+    });
+
+    document.getElementById('openStatsBtn').addEventListener('click', openStatsModal);
+    document.getElementById('closeStatsBtn').addEventListener('click', () => document.getElementById('statsModal').classList.add('hidden'));
+    document.getElementById('openPhotoBtn').addEventListener('click', openPhotoModal);
+    document.getElementById('closePhotoBtn').addEventListener('click', () => document.getElementById('photoModal').classList.add('hidden'));
+    document.getElementById('cancelPhotoBtn').addEventListener('click', () => document.getElementById('photoModal').classList.add('hidden'));
+    document.getElementById('pickPhotoBtn').addEventListener('click', () => document.getElementById('photoInput').click());
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        selectedImageDataUrl = ev.target.result;
+        document.getElementById('photoPreview').src = selectedImageDataUrl;
+        document.getElementById('photoPreviewWrap').classList.remove('hidden');
+        document.getElementById('runOcrBtn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('runOcrBtn').addEventListener('click', runOcrOnPhoto);
+    document.getElementById('targetPageSelect').addEventListener('change', toggleNewPageInput);
+    document.getElementById('addDraftRowBtn').addEventListener('click', () => {
+      draftWords.push({ en: '', th: '', readTh: '' });
+      renderDraftRows();
+    });
+    document.getElementById('saveVocabBtn').addEventListener('click', saveDraftVocab);
+
+
+    // Google Apps Script Sync (saves to Google Sheets / ScriptProperties when deployed)
+    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+    const origSavePages = savePages;
+    savePages = function() {
+      origSavePages();
+      if (isGAS) { try { google.script.run.saveVocabPages(JSON.stringify(pages)); } catch (e) {} }
+    };
+    function syncAllProgressGAS() {
+      if (!isGAS) return;
+      try {
+        google.script.run.saveProgress(
+          JSON.stringify(Array.from(practicedIds)),
+          JSON.stringify(Array.from(spelledIds)),
+          JSON.stringify(Array.from(dictatedIds)),
+          JSON.stringify(Array.from(weakWordIds)),
+          JSON.stringify(practiceLogs.slice(0, 50))
+        );
+      } catch (e) {}
+    }
+    const origSaveStars = saveStars; saveStars = function() { origSaveStars(); syncAllProgressGAS(); };
+    const origSaveSpelled = saveSpelled; saveSpelled = function() { origSaveSpelled(); syncAllProgressGAS(); };
+    const origSaveDictated = saveDictated; saveDictated = function() { origSaveDictated(); syncAllProgressGAS(); };
+    const origSaveWeak = saveWeak; saveWeak = function() { origSaveWeak(); syncAllProgressGAS(); };
+    const origSaveLogs = saveLogs; saveLogs = function() { origSaveLogs(); syncAllProgressGAS(); };
+
+    if (isGAS) {
+      google.script.run.withSuccessHandler(function(res) {
+        if (!res) return;
+        try {
+          if (res.pagesJson) { const p = JSON.parse(res.pagesJson); if (Array.isArray(p) && p.length) pages = p; }
+          if (res.starsJson) practicedIds = new Set(JSON.parse(res.starsJson));
+          if (res.spelledJson) spelledIds = new Set(JSON.parse(res.spelledJson));
+          if (res.dictatedJson) dictatedIds = new Set(JSON.parse(res.dictatedJson));
+          if (res.weakJson) weakWordIds = new Set(JSON.parse(res.weakJson));
+          if (res.logsJson) { const l = JSON.parse(res.logsJson); if (Array.isArray(l)) practiceLogs = l; }
+          resetModeStates();
+          renderAll();
+        } catch (e) {}
+      }).loadAppData();
+    }
+
+    loadState();
+    resetModeStates();
+    renderAll();
+  </script>
+</body>
+</html>
