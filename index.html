@@ -67,6 +67,11 @@
           <button type="button" data-speed="1.15" class="speed-opt px-2 py-1 rounded-full text-xs font-bold transition">⚡ 1.15x</button>
         </div>
 
+        <button id="openSyncBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-1" title="เชื่อมต่อ Google Sheets สำหรับ GitHub Pages">
+          <span id="syncDot">🔗</span>
+          <span id="syncBtnLabel">เชื่อม Sheets</span>
+        </button>
+
         <button id="openStatsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-xs sm:text-sm transition flex items-center gap-1">
           <span>📊</span>
           <span>สรุปผล</span>
@@ -196,6 +201,40 @@
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
           <button id="cancelPhotoBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">ยกเลิก</button>
           <button id="saveVocabBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm">💾 บันทึกคำศัพท์</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheets API Sync Modal (for GitHub Pages) -->
+  <div id="syncModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-emerald-100 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">🔗 เชื่อมต่อ Google Sheets</h2>
+          <p class="text-xs text-slate-500">ใช้ซิงก์คำศัพท์และดาวสะสมระหว่างโน้ตบุ๊คกับ iPad เมื่อเปิดผ่าน GitHub Pages</p>
+        </div>
+        <button id="closeSyncBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div>
+          <label for="gasUrlInput" class="block text-xs font-bold text-slate-600 mb-1">ลิงก์ Apps Script Web App URL (.../exec)</label>
+          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="en-word w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm">
+        </div>
+        <div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-900 space-y-1">
+          <p class="font-bold">วิธีตั้งค่าให้ซิงก์ข้ามเครื่องอัตโนมัติ:</p>
+          <p>1. นำโค้ด <code class="bg-white px-1 rounded">Code.gs</code> ไปวางใน Google Sheets &gt; ส่วนขยาย &gt; Apps Script</p>
+          <p>2. กด Deploy &gt; Web app (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>)</p>
+          <p>3. นำลิงก์ <code class="bg-white px-1 rounded">/exec</code> มาวางที่นี่ หรือใส่ในตัวแปร <code class="bg-white px-1 rounded">DEFAULT_GAS_API_URL</code> ใน <code class="bg-white px-1 rounded">index.html</code> บน GitHub</p>
+        </div>
+        <div id="syncStatusMsg" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="clearSyncBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">ตัดการเชื่อมต่อ</button>
+          <div class="flex items-center gap-2">
+            <button id="pullSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm">🔄 ดึงข้อมูลล่าสุด</button>
+            <button id="saveSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm">💾 บันทึก & เชื่อมต่อ</button>
+          </div>
         </div>
       </div>
     </div>
@@ -399,6 +438,118 @@
     let quizPassedIds = new Set();
     let quizLocked = false;
 
+    // =========================================================================
+    // 2B. Google Sheets Remote Sync (Works on GitHub Pages + Apps Script)
+    // =========================================================================
+    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxPQDCBZ1f4Y5xPfdJNwn8YCa8JQoi7FJM2HIYVM6NSJjDhFMZEpYxRjvG-ti0noSKeYA/exec'; // ใส่ลิงก์ Apps Script Web App (.../exec) ตรงนี้ได้เพื่อให้ทุกเครื่องเชื่อมอัตโนมัติ
+    const STORAGE_KEY_GAS_URL = 'p1_vocab_gas_url_v2';
+    let gasApiUrl = DEFAULT_GAS_API_URL;
+    try {
+      const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      if (savedUrl) gasApiUrl = savedUrl;
+    } catch (e) {}
+
+    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+    function updateSyncBadge() {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncBtnLabel');
+      const btn = document.getElementById('openSyncBtn');
+      if (!dot || !label || !btn) return;
+      if (isGAS || gasApiUrl) {
+        dot.textContent = '🟢';
+        label.textContent = 'เชื่อม Sheets แล้ว';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs sm:text-sm transition flex items-center gap-1';
+      } else {
+        dot.textContent = '🔗';
+        label.textContent = 'เชื่อม Sheets';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-1';
+      }
+    }
+
+    function applyLoadedRemoteData(res) {
+      if (!res) return false;
+      let changed = false;
+      try {
+        if (res.pagesJson) {
+          const p = JSON.parse(res.pagesJson);
+          if (Array.isArray(p) && p.length) {
+            pages = p;
+            try { localStorage.setItem(STORAGE_KEY_PAGES, JSON.stringify(pages)); } catch (e) {}
+            changed = true;
+          }
+        }
+        if (res.starsJson) { practicedIds = new Set(JSON.parse(res.starsJson)); try { localStorage.setItem(STORAGE_KEY_STARS, res.starsJson); } catch (e) {} changed = true; }
+        if (res.spelledJson) { spelledIds = new Set(JSON.parse(res.spelledJson)); try { localStorage.setItem(STORAGE_KEY_SPELLED, res.spelledJson); } catch (e) {} changed = true; }
+        if (res.dictatedJson) { dictatedIds = new Set(JSON.parse(res.dictatedJson)); try { localStorage.setItem(STORAGE_KEY_DICTATED, res.dictatedJson); } catch (e) {} changed = true; }
+        if (res.weakJson) { weakWordIds = new Set(JSON.parse(res.weakJson)); try { localStorage.setItem(STORAGE_KEY_WEAK, res.weakJson); } catch (e) {} changed = true; }
+        if (res.logsJson) {
+          const l = JSON.parse(res.logsJson);
+          if (Array.isArray(l)) { practiceLogs = l; try { localStorage.setItem(STORAGE_KEY_LOGS, res.logsJson); } catch (e) {} changed = true; }
+        }
+      } catch (e) {}
+      if (changed) {
+        resetModeStates();
+        renderAll();
+      }
+      return true;
+    }
+
+    async function fetchFromRemoteSheets(showNotice) {
+      if (isGAS) {
+        google.script.run.withSuccessHandler(function(res) {
+          applyLoadedRemoteData(res);
+          if (showNotice) showToast('ซิงก์ข้อมูลจาก Google Sheets เรียบร้อย!');
+        }).loadAppData();
+        return true;
+      }
+      if (!gasApiUrl) return false;
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const resp = await fetch(`${gasApiUrl}${sep}action=load&t=${Date.now()}`);
+        const res = await resp.json();
+        applyLoadedRemoteData(res);
+        if (showNotice) showToast('ซิงก์ข้อมูลจาก Google Sheets เรียบร้อย!');
+        return true;
+      } catch (e) {
+        if (showNotice) showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบลิงก์และสิทธิ์ Anyone');
+        return false;
+      }
+    }
+
+    async function postToRemoteSheets(payload) {
+      if (!gasApiUrl || isGAS) return;
+      try {
+        await fetch(gasApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    function syncPagesRemote() {
+      const pagesJson = JSON.stringify(pages);
+      if (isGAS) {
+        try { google.script.run.saveVocabPages(pagesJson); } catch (e) {}
+      } else if (gasApiUrl) {
+        postToRemoteSheets({ action: 'savePages', pagesJson });
+      }
+    }
+
+    function syncProgressRemote() {
+      const starsJson = JSON.stringify(Array.from(practicedIds));
+      const spelledJson = JSON.stringify(Array.from(spelledIds));
+      const dictatedJson = JSON.stringify(Array.from(dictatedIds));
+      const weakJson = JSON.stringify(Array.from(weakWordIds));
+      const logsJson = JSON.stringify(practiceLogs.slice(0, 50));
+      if (isGAS) {
+        try { google.script.run.saveProgress(starsJson, spelledJson, dictatedJson, weakJson, logsJson); } catch (e) {}
+      } else if (gasApiUrl) {
+        postToRemoteSheets({ action: 'saveProgress', starsJson, spelledJson, dictatedJson, weakJson, logsJson });
+      }
+    }
+
     function loadState() {
       try {
         const savedPages = localStorage.getItem(STORAGE_KEY_PAGES);
@@ -431,21 +582,27 @@
 
     function savePages() {
       try { localStorage.setItem(STORAGE_KEY_PAGES, JSON.stringify(pages)); } catch (e) {}
+      syncPagesRemote();
     }
     function saveStars() {
       try { localStorage.setItem(STORAGE_KEY_STARS, JSON.stringify(Array.from(practicedIds))); } catch (e) {}
+      syncProgressRemote();
     }
     function saveSpelled() {
       try { localStorage.setItem(STORAGE_KEY_SPELLED, JSON.stringify(Array.from(spelledIds))); } catch (e) {}
+      syncProgressRemote();
     }
     function saveDictated() {
       try { localStorage.setItem(STORAGE_KEY_DICTATED, JSON.stringify(Array.from(dictatedIds))); } catch (e) {}
+      syncProgressRemote();
     }
     function saveWeak() {
       try { localStorage.setItem(STORAGE_KEY_WEAK, JSON.stringify(Array.from(weakWordIds))); } catch (e) {}
+      syncProgressRemote();
     }
     function saveLogs() {
       try { localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(practiceLogs.slice(0, 50))); } catch (e) {}
+      syncProgressRemote();
     }
     function recordPracticeLog(modeName, resultText) {
       const now = new Date();
@@ -455,8 +612,10 @@
       practiceLogs.unshift({ date: dateStr, page: pageTitle, mode: modeName, result: resultText });
       practiceLogs = practiceLogs.slice(0, 50);
       saveLogs();
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
+      if (isGAS) {
         try { google.script.run.logPracticeSession(dateStr, pageTitle, modeName, resultText, practicedIds.size); } catch (e) {}
+      } else if (gasApiUrl) {
+        postToRemoteSheets({ action: 'logSession', dateStr, pageTitle, modeName, resultText, totalStars: practicedIds.size });
       }
     }
 
@@ -1599,6 +1758,169 @@
       document.getElementById('newPageTitleWrap').classList.toggle('hidden', document.getElementById('targetPageSelect').value !== '__new__');
     }
 
+    const THAI_PHONETIC_DICT = {
+      apple: 'แอป-เปิล', ant: 'แอนท์', animal: 'แอน-นิ-มอล', arm: 'อาร์ม',
+      baby: 'เบ-บี', bag: 'แบก', ball: 'บอล', banana: 'บะ-นา-นะ',
+      bear: 'แบร์', bed: 'เบด', bee: 'บี', bird: 'เบิร์ด',
+      black: 'แบล็ค', blue: 'บลู', boat: 'โบ๊ท', book: 'บุ๊ค',
+      box: 'บ็อกซ์', boy: 'บอย', bread: 'เบรด', brother: 'บรา-เธอร์',
+      brown: 'บราวน์', bus: 'บัส', butterfly: 'บัต-เทอร์-ฟลาย',
+      cake: 'เค้ก', car: 'คาร์', cat: 'แคท', chair: 'แชร์',
+      child: 'ไชลด์', children: 'ชิล-เดริน', circle: 'เซอ-เคิล', class: 'คลาส',
+      clock: 'คล็อก', cloud: 'คลาวด์', color: 'คัล-เลอร์', colour: 'คัล-เลอร์',
+      computer: 'คอม-พิว-เทอร์', cookie: 'คุก-กี้', cow: 'คาว', cup: 'คัพ',
+      dad: 'แด๊ด', daddy: 'แด๊ด-ดี', desk: 'เดสค์', dog: 'ด็อก',
+      doll: 'ดอล', door: 'ดอร์', duck: 'ดั๊ก', ear: 'เอียร์',
+      egg: 'เอ้ก', elephant: 'เอล-ลิ-เฟินท์', eye: 'อาย',
+      face: 'เฟซ', family: 'แฟม-มิ-ลี', fan: 'แฟน', father: 'ฟา-เธอร์',
+      fish: 'ฟิช', five: 'ไฟฟ์', flower: 'ฟลาว-เวอร์', fly: 'ฟลาย',
+      foot: 'ฟุต', four: 'โฟร์', fox: 'ฟ็อกซ์', friend: 'เฟรนด์',
+      frog: 'ฟร็อก', fruit: 'ฟรุท',
+      garden: 'การ์-เดน', girl: 'เกิร์ล', glass: 'กลาส', goat: 'โก๊ท',
+      gold: 'โกลด์', good: 'กู๊ด', grandfather: 'แกรนด์-ฟา-เธอร์',
+      grandmother: 'แกรนด์-มา-เธอร์', grape: 'เกรป', grass: 'กราส',
+      green: 'กรีน', grey: 'เกรย์', gray: 'เกรย์',
+      hair: 'แฮร์', hand: 'แฮนด์', happy: 'แฮป-ปี', hat: 'แฮท',
+      head: 'เฮด', heart: 'ฮาร์ท', hello: 'เฮล-โล', hen: 'เฮ็น',
+      home: 'โฮม', honey: 'ฮัน-นี', horse: 'ฮอร์ส', house: 'เฮาส์',
+      ice: 'ไอซ์', 'ice cream': 'ไอซ์-ครีม',
+      jam: 'แยม', jar: 'จาร์', jump: 'จัมพ์',
+      key: 'คีย์', kid: 'คิด', king: 'คิง', kitchen: 'คิท-เชิน', kite: 'ไคท์',
+      lamp: 'แลมป์', leaf: 'ลีฟ', leg: 'เล็ก', lemon: 'เลม-มอน',
+      lion: 'ไล-ออน', lip: 'ลิป', love: 'เลิฟ', lunch: 'ลันช์',
+      man: 'แมน', mango: 'แมง-โก', map: 'แมพ', milk: 'มิลค์',
+      mom: 'มัม', mommy: 'มัม-มี', monkey: 'มัง-คี', moon: 'มูน',
+      morning: 'มอร์-นิง', mother: 'มา-เธอร์', mouse: 'เมาส์', mouth: 'เมาธ์',
+      music: 'มิว-สิค',
+      name: 'เนม', neck: 'เน็ค', nest: 'เนสท์', new: 'นิว',
+      nine: 'ไนน์', nose: 'โนส', notebook: 'โน้ต-บุ๊ค',
+      one: 'วัน', orange: 'ออ-รินจ์', owl: 'อาวล์',
+      panda: 'แพน-ด้า', paper: 'เพ-เพอร์', park: 'พาร์ค', pen: 'เพ็น',
+      pencil: 'เพ็น-ซิล', pet: 'เพ็ท', phone: 'โฟน', pig: 'พิก',
+      pink: 'พิงค์', pizza: 'พิซ-ซ่า', plane: 'เพลน', play: 'เพลย์',
+      purple: 'เพอ-เพิล',
+      queen: 'ควีน',
+      rabbit: 'แรบ-บิท', rain: 'เรน', rainbow: 'เรน-โบว์', rat: 'แรท',
+      read: 'รีด', red: 'เรด', rice: 'ไรซ์', ring: 'ริง',
+      river: 'ริฟ-เวอร์', robot: 'โร-บ็อท', room: 'รูม', rose: 'โรส',
+      ruler: 'รู-เลอร์', run: 'รัน',
+      school: 'สคูล', sea: 'ซี', seven: 'เซฟ-เวิน', sheep: 'ชีพ',
+      ship: 'ชิพ', shirt: 'เชิ้ต', shoe: 'ชู', shoes: 'ชูส์',
+      sister: 'ซิส-เทอร์', six: 'ซิกซ์', sky: 'สกาย', sleep: 'สลีป',
+      smile: 'สไมล์', snake: 'สเนค', sock: 'ซ็อก', socks: 'ซ็อกส์',
+      song: 'ซอง', spoon: 'สปูน', star: 'สตาร์', strawberry: 'สตรอว์-เบอ-รี',
+      student: 'สตู-เดนท์', sun: 'ซัน',
+      table: 'เท-เบิล', teacher: 'ทีช-เชอร์', ten: 'เท็น', three: 'ทรี',
+      tiger: 'ไท-เกอร์', time: 'ไทม์', tomato: 'โท-เม-โท', toy: 'ทอย',
+      train: 'เทรน', tree: 'ทรี', two: 'ทู',
+      umbrella: 'อัม-เบรล-ลา',
+      van: 'แวน',
+      walk: 'วอล์ค', watch: 'วอทช์', water: 'วอ-เทอร์', watermelon: 'วอ-เทอร์-เมล-ลอน',
+      white: 'ไวท์', window: 'วิน-โดว์', wolf: 'วูล์ฟ', woman: 'วู-แมน',
+      write: 'ไรท์',
+      yellow: 'เยล-โล',
+      zebra: 'ซี-บรา', zoo: 'ซู'
+    };
+
+    function transliterateSingleWord(raw) {
+      const clean = raw.toLowerCase().replace(/[^a-z]/g, '');
+      if (!clean) return '';
+      if (THAI_PHONETIC_DICT[clean]) return THAI_PHONETIC_DICT[clean];
+
+      const initMap = {
+        ch: 'ช', sh: 'ช', th: 'ท', ph: 'ฟ', wh: 'ว', qu: 'คว', kn: 'น', wr: 'ร',
+        bl: 'บล', br: 'บร', cl: 'คล', cr: 'คร', dr: 'ดร', fl: 'ฟล', fr: 'ฟร',
+        gl: 'กล', gr: 'กร', pl: 'พล', pr: 'พร', sc: 'สค', sk: 'สค', sl: 'สล',
+        sm: 'สม', sn: 'สน', sp: 'สป', st: 'สต', sw: 'สว', tr: 'ทร',
+        b: 'บ', c: 'ค', d: 'ด', f: 'ฟ', g: 'ก', h: 'ฮ', j: 'จ', k: 'ค',
+        l: 'ล', m: 'ม', n: 'น', p: 'พ', q: 'ค', r: 'ร', s: 'ซ', t: 'ท',
+        v: 'ว', w: 'ว', x: 'ซ', y: 'ย', z: 'ซ'
+      };
+      const finalMap = {
+        ck: 'ค', ng: 'ง', ch: 'ช', sh: 'ช', th: 'ท', nt: 'นท์', nd: 'นด์',
+        st: 'สท์', mp: 'มป์', nk: 'งค์',
+        b: 'บ', c: 'ค', d: 'ด', f: 'ฟ', g: 'ก', k: 'ค', l: 'ล', m: 'ม',
+        n: 'น', p: 'พ', r: 'ร์', s: 'ส', t: 'ท', v: 'ฟ', w: 'ว', x: 'กซ์', y: 'ย', z: 'ซ'
+      };
+      const vowelMap = {
+        ee: 'อี', ea: 'อี', oo: 'อู', ai: 'เอ', ay: 'เอ', oa: 'โอ',
+        oi: 'อย', oy: 'อย', ou: 'เอา', ow: 'เอา', au: 'ออ', aw: 'ออ',
+        ar: 'อาร์', er: 'เออร์', ir: 'เออร์', ur: 'เออร์', or: 'ออร์',
+        a: 'แ-', e: 'เ-', i: '-ิ', o: '-็อ', u: '-ั'
+      };
+
+      let word = clean;
+      let suffix = '';
+      if (word.endsWith('tion') && word.length > 4) {
+        word = word.slice(0, -4);
+        suffix = '-ชัน';
+      } else if (word.endsWith('ing') && word.length > 4) {
+        word = word.slice(0, -3);
+        suffix = '-อิง';
+      } else if (word.endsWith('er') && word.length > 3) {
+        word = word.slice(0, -2);
+        suffix = '-เออร์';
+      }
+
+      const silentE = word.length > 2 && word.endsWith('e') && !/[aeiou]e$/.test(word);
+      if (silentE) word = word.slice(0, -1);
+
+      let i = 0;
+      const syllables = [];
+      while (i < word.length) {
+        let onset = '';
+        for (const len of [2, 1]) {
+          const sub = word.slice(i, i + len);
+          if (initMap[sub]) { onset = initMap[sub]; i += len; break; }
+        }
+        let vowel = '';
+        for (const len of [2, 1]) {
+          const sub = word.slice(i, i + len);
+          if (vowelMap[sub]) {
+            vowel = vowelMap[sub];
+            if (silentE && i + len >= word.length - 1) {
+              if (sub === 'a') vowel = 'เ-';
+              else if (sub === 'i') vowel = 'ไ-';
+              else if (sub === 'o') vowel = 'โ-';
+              else if (sub === 'u') vowel = '-ิว';
+            }
+            i += len;
+            break;
+          }
+        }
+        let coda = '';
+        if (i < word.length) {
+          const rem = word.slice(i);
+          if (!/[aeiou]/.test(rem)) {
+            for (const len of [2, 1]) {
+              const sub = word.slice(i, i + len);
+              if (finalMap[sub]) { coda = finalMap[sub]; i += len; break; }
+            }
+          } else if (rem.length > 1 && !/[aeiou]/.test(rem[0]) && !/[aeiou]/.test(rem[1])) {
+            coda = finalMap[rem[0]] || '';
+            i += 1;
+          }
+        }
+        if (!onset && !vowel && !coda) { i++; continue; }
+        const core = onset || 'อ';
+        let syl = '';
+        if (!vowel) syl = core;
+        else if (vowel.startsWith('-') && vowel.endsWith('-')) syl = vowel.replace('-', core) + coda;
+        else if (vowel.endsWith('-')) syl = vowel.slice(0, -1) + core + coda;
+        else if (vowel.startsWith('-')) syl = core + vowel.slice(1) + coda;
+        else syl = core + vowel.replace(/^อ/, '') + coda;
+        syllables.push(syl);
+      }
+      return (syllables.join('-') + suffix).replace(/--+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    function autoThaiReading(enText) {
+      const cleaned = String(enText || '').trim().toLowerCase();
+      if (!cleaned) return '';
+      if (THAI_PHONETIC_DICT[cleaned]) return THAI_PHONETIC_DICT[cleaned];
+      return cleaned.split(/\s+/).map(transliterateSingleWord).filter(Boolean).join(' ');
+    }
+
     function renderDraftRows() {
       const wrap = document.getElementById('draftRows');
       wrap.innerHTML = '';
@@ -1608,12 +1930,23 @@
         div.innerHTML = `
           <input type="text" data-field="en" value="${escapeHtml(row.en)}" placeholder="อังกฤษ (apple)" class="col-span-4 rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-semibold en-word">
           <input type="text" data-field="th" value="${escapeHtml(row.th)}" placeholder="ไทย (แอปเปิล)" class="col-span-4 rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-semibold">
-          <input type="text" data-field="readTh" value="${escapeHtml(row.readTh || '')}" placeholder="คำอ่าน (แอป-เปิล)" class="col-span-3 rounded-xl border border-slate-300 px-2.5 py-2 text-sm">
+          <input type="text" data-field="readTh" value="${escapeHtml(row.readTh || '')}" placeholder="คำอ่านอัตโนมัติ" class="col-span-3 rounded-xl border border-slate-300 bg-sky-50/40 px-2.5 py-2 text-sm">
           <button type="button" data-remove class="col-span-1 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm">✕</button>
         `;
-        div.querySelector('[data-field="en"]').addEventListener('input', (e) => { draftWords[idx].en = e.target.value; });
+        const readThInput = div.querySelector('[data-field="readTh"]');
+        div.querySelector('[data-field="en"]').addEventListener('input', (e) => {
+          draftWords[idx].en = e.target.value;
+          if (!draftWords[idx].readThManual) {
+            const autoVal = autoThaiReading(e.target.value);
+            draftWords[idx].readTh = autoVal;
+            readThInput.value = autoVal;
+          }
+        });
         div.querySelector('[data-field="th"]').addEventListener('input', (e) => { draftWords[idx].th = e.target.value; });
-        div.querySelector('[data-field="readTh"]').addEventListener('input', (e) => { draftWords[idx].readTh = e.target.value; });
+        readThInput.addEventListener('input', (e) => {
+          draftWords[idx].readTh = e.target.value;
+          draftWords[idx].readThManual = e.target.value.trim().length > 0;
+        });
         div.querySelector('[data-remove]').addEventListener('click', () => {
           draftWords.splice(idx, 1);
           renderDraftRows();
@@ -1633,7 +1966,7 @@
           const en = enMatch[0].trim().toLowerCase();
           const th = thMatch ? thMatch[0].trim() : '';
           if (en.length >= 2 && !/^(time|st|nd|rd|th)$/i.test(en)) {
-            parsed.push({ en, th, readTh: '' });
+            parsed.push({ en, th, readTh: autoThaiReading(en) });
           }
         }
       }
@@ -1679,7 +2012,7 @@
 
     function saveDraftVocab() {
       const valid = draftWords
-        .map(w => ({ en: w.en.trim(), th: w.th.trim(), readTh: (w.readTh || '').trim() }))
+        .map(w => ({ en: w.en.trim(), th: w.th.trim(), readTh: (w.readTh || '').trim() || autoThaiReading(w.en) }))
         .filter(w => w.en && w.th);
       if (!valid.length) {
         showToast('กรุณากรอกคำศัพท์ภาษาอังกฤษและความหมายภาษาไทยอย่างน้อย 1 คำ');
@@ -1786,51 +2119,50 @@
     });
     document.getElementById('saveVocabBtn').addEventListener('click', saveDraftVocab);
 
-
-    // Google Apps Script Sync (saves to Google Sheets / ScriptProperties when deployed)
-    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
-    const origSavePages = savePages;
-    savePages = function() {
-      origSavePages();
-      if (isGAS) { try { google.script.run.saveVocabPages(JSON.stringify(pages)); } catch (e) {} }
-    };
-    function syncAllProgressGAS() {
-      if (!isGAS) return;
-      try {
-        google.script.run.saveProgress(
-          JSON.stringify(Array.from(practicedIds)),
-          JSON.stringify(Array.from(spelledIds)),
-          JSON.stringify(Array.from(dictatedIds)),
-          JSON.stringify(Array.from(weakWordIds)),
-          JSON.stringify(practiceLogs.slice(0, 50))
-        );
-      } catch (e) {}
-    }
-    const origSaveStars = saveStars; saveStars = function() { origSaveStars(); syncAllProgressGAS(); };
-    const origSaveSpelled = saveSpelled; saveSpelled = function() { origSaveSpelled(); syncAllProgressGAS(); };
-    const origSaveDictated = saveDictated; saveDictated = function() { origSaveDictated(); syncAllProgressGAS(); };
-    const origSaveWeak = saveWeak; saveWeak = function() { origSaveWeak(); syncAllProgressGAS(); };
-    const origSaveLogs = saveLogs; saveLogs = function() { origSaveLogs(); syncAllProgressGAS(); };
-
-    if (isGAS) {
-      google.script.run.withSuccessHandler(function(res) {
-        if (!res) return;
-        try {
-          if (res.pagesJson) { const p = JSON.parse(res.pagesJson); if (Array.isArray(p) && p.length) pages = p; }
-          if (res.starsJson) practicedIds = new Set(JSON.parse(res.starsJson));
-          if (res.spelledJson) spelledIds = new Set(JSON.parse(res.spelledJson));
-          if (res.dictatedJson) dictatedIds = new Set(JSON.parse(res.dictatedJson));
-          if (res.weakJson) weakWordIds = new Set(JSON.parse(res.weakJson));
-          if (res.logsJson) { const l = JSON.parse(res.logsJson); if (Array.isArray(l)) practiceLogs = l; }
-          resetModeStates();
-          renderAll();
-        } catch (e) {}
-      }).loadAppData();
-    }
+    document.getElementById('openSyncBtn').addEventListener('click', () => {
+      document.getElementById('gasUrlInput').value = gasApiUrl || '';
+      document.getElementById('syncStatusMsg').classList.add('hidden');
+      document.getElementById('syncModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSyncBtn').addEventListener('click', () => document.getElementById('syncModal').classList.add('hidden'));
+    document.getElementById('saveSyncBtn').addEventListener('click', async () => {
+      const val = document.getElementById('gasUrlInput').value.trim();
+      const msgEl = document.getElementById('syncStatusMsg');
+      if (!val || !val.startsWith('https://')) {
+        msgEl.textContent = 'กรุณากรอกลิงก์ Web App URL ที่ขึ้นต้นด้วย https://';
+        msgEl.className = 'text-xs font-bold p-2.5 rounded-xl bg-rose-50 text-rose-700';
+        return;
+      }
+      gasApiUrl = val;
+      try { localStorage.setItem(STORAGE_KEY_GAS_URL, gasApiUrl); } catch (e) {}
+      updateSyncBadge();
+      msgEl.textContent = 'กำลังทดสอบเชื่อมต่อและดึงข้อมูล...';
+      msgEl.className = 'text-xs font-bold p-2.5 rounded-xl bg-sky-50 text-sky-800';
+      const ok = await fetchFromRemoteSheets(false);
+      if (ok) {
+        msgEl.textContent = '🟢 เชื่อมต่อ Google Sheets สำเร็จ!';
+        msgEl.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800';
+        showToast('เชื่อมต่อ Google Sheets สำเร็จ!');
+      } else {
+        msgEl.textContent = '❌ เชื่อมต่อไม่สำเร็จ ตรวจสอบสิทธิ์ Who has access: Anyone';
+        msgEl.className = 'text-xs font-bold p-2.5 rounded-xl bg-rose-50 text-rose-700';
+      }
+    });
+    document.getElementById('pullSyncBtn').addEventListener('click', () => fetchFromRemoteSheets(true));
+    document.getElementById('clearSyncBtn').addEventListener('click', () => {
+      gasApiUrl = '';
+      try { localStorage.removeItem(STORAGE_KEY_GAS_URL); } catch (e) {}
+      document.getElementById('gasUrlInput').value = '';
+      updateSyncBadge();
+      document.getElementById('syncModal').classList.add('hidden');
+      showToast('ตัดการเชื่อมต่อ Google Sheets แล้ว');
+    });
 
     loadState();
+    updateSyncBadge();
     resetModeStates();
     renderAll();
+    fetchFromRemoteSheets(false);
   </script>
 </body>
 </html>
